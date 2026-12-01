@@ -10,7 +10,9 @@ import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.CategoryRepository;
 import com.whtngml.subscription_cancel_guide.repository.FeedbackRepository;
 import com.whtngml.subscription_cancel_guide.repository.GuideStepRepository;
+import com.whtngml.subscription_cancel_guide.repository.ServiceSearchAliasRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
+import com.whtngml.subscription_cancel_guide.repository.SubscriptionPlanRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,8 @@ public class GuideAdminService {
     private final GuideStepRepository guideStepRepository;
     private final FeedbackRepository feedbackRepository;
     private final SubmissionRepository submissionRepository;
+    private final SubscriptionPlanRepository subscriptionPlanRepository;
+    private final ServiceSearchAliasRepository serviceSearchAliasRepository;
 
     // ---------- 서비스 ----------
 
@@ -90,6 +94,8 @@ public class GuideAdminService {
     @Transactional
     public void deleteSubscription(Long id) {
         Subscription subscription = getSubscription(id);
+        subscriptionPlanRepository.deleteAllBySubscription_Id(id);
+        serviceSearchAliasRepository.deleteAllBySubscription_Id(id);
         guideStepRepository.deleteAllBySubscription(subscription);
         feedbackRepository.deleteAllBySubscription(subscription);
         submissionRepository.findAllBySubscriptionOrderByCreatedAtDesc(subscription)
