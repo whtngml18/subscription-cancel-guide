@@ -3,13 +3,11 @@
   --screen-line: #e8e1ee;
   --screen-soft: #f6f2f9;
   --screen-muted: #6f6477;
-  --screen-max: 1180px;
+  --screen-max: var(--page-wide);
   --screen-gutter: clamp(16px, 3vw, 32px);
   --screen-width: min(var(--screen-max), 100% - var(--screen-gutter) * 2);
 }
 
-.calculator-screen { --screen-max: 1080px; }
-.subscription-overview { --screen-max: 1120px; }
 
 :is(.service-directory, .calculator-screen, .my-dashboard-page) .catalog-header {
   height: 64px;

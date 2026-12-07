@@ -2,6 +2,16 @@
 .guide-tabs{display:flex;gap:28px;border-bottom:1px solid var(--line);margin:34px 0 12px}.guide-tab{padding:0 3px 13px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}.guide-tab.active,.guide-tab:hover{color:#321e48;border-color:#321e48;font-weight:700}.guide-hint{color:var(--muted);margin:0 0 22px}.guide-section{scroll-margin-top:85px;margin:0 0 38px}.guide-section>h2{color:#321e48}.route-card,.after-change{border:1px solid var(--line);border-radius:16px;padding:24px;margin:18px 0;background:#fff}.route-heading{display:flex;align-items:center;justify-content:space-between;gap:18px}.route-heading h3{margin:3px 0 0}.route-links{display:flex;gap:20px;flex-wrap:wrap;margin:18px 0}.route-links a,.official-link,.edit-request,.guide-next a{color:#43637e}.route-merchant{overflow-wrap:anywhere;color:var(--muted);font-size:.9rem}.route-verified{border-top:1px solid var(--line-soft);padding-top:14px;color:var(--muted);font-size:.9rem}.after-change{background:#faf9fb}.after-change h3{margin-top:0}.edit-request{display:inline-block;margin:12px 0}.guide-next{text-align:right;margin:22px 0}.guide-next a{font-weight:650}@media(max-width:640px){.route-card,.after-change{padding:17px}.route-heading{align-items:flex-start}.guide-tabs{gap:20px}}
 
 :root {
+    /* 글자·폭 기준 (design.md 3.2·3.3). 화면별 값은 이 변수를 쓴다 */
+    --text-display: 36px;   /* 계산기 합계 같은 큰 숫자 */
+    --text-title: 32px;     /* 화면 제목 h1 */
+    --text-section: 20px;   /* 섹션 제목 */
+    --text-card: 16px;      /* 카드·단계 제목 */
+    --text-body: 14px;      /* 본문 */
+    --text-sub: 13px;       /* 보조 글, 목록 항목 */
+    --text-label: 12px;     /* 라벨, 출처, 태그 */
+    --page-wide: 1120px;    /* 목록·상세·계산기·내 구독 */
+    --page-narrow: 760px;   /* 입력 폼·안내 글·로그인 */
     --bg: #fff;
     --bg-soft: #f6f8fa;
     --text: #1f2328;
