@@ -521,3 +521,34 @@
 @media (max-width: 640px) {
   .calculator-screen .calc-save-card { flex-direction: column; align-items: stretch; }
 }
+
+/* 계산기: 빼 보기·예산 맞추기·카테고리별 합계 (이슈 #62) */
+.calculator-screen .calc-selected-row { grid-template-columns: minmax(120px, 1fr) minmax(130px, 170px) minmax(80px, auto) auto 28px; }
+.calculator-screen .calc-include { display: inline-flex; align-items: center; gap: 5px; color: #51485a; font-size: var(--text-label); cursor: pointer; }
+.calculator-screen .calc-include input { width: 16px; height: 16px; accent-color: #321e48; }
+.calculator-screen .calc-selected-row.excluded :is(.calc-selected-identity, .calc-selected-plan-select, .calc-selected-price) { opacity: .45; }
+.calculator-screen .calc-selected-row.excluded .calc-selected-price { text-decoration: line-through; }
+.calculator-screen .calc-savings { margin: 0; padding: 12px 22px 14px; border-top: 1px solid #e8e1ee; background: #f6fdfb; font-size: var(--text-body); }
+.calculator-screen .calc-savings p { margin: 0; }
+.calculator-screen .calc-savings strong { color: #321e48; }
+.calculator-screen .calc-savings ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 6px 0 0; padding: 0; list-style: none; font-size: var(--text-sub); }
+.calculator-screen .calc-savings a { color: #43637e; }
+.calculator-screen .calc-budget-fit { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #fff6f1; color: #9a3412; font-size: var(--text-sub); }
+.calculator-screen .calc-budget-fit p { margin: 0 0 8px; }
+.calculator-screen .calc-categories { margin-top: 16px; padding: 18px 22px; border: 1px solid #e8e1ee; border-radius: 12px; }
+.calculator-screen .calc-categories h3 { margin: 0 0 10px; color: #321e48; font-size: var(--text-card); }
+.calculator-screen .calc-categories ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.calculator-screen .calc-categories li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 170px; gap: 12px; align-items: center; font-size: var(--text-body); }
+.calculator-screen .calc-categories li strong { color: #321e48; text-align: right; font-size: var(--text-sub); }
+.calculator-screen .calc-category-bar { height: 8px; border-radius: 999px; background: #eee9f0; overflow: hidden; }
+.calculator-screen .calc-category-bar span { display: block; height: 100%; border-radius: inherit; background: #65dcd5; }
+@media (max-width: 960px) {
+  .calculator-screen .calc-selected-row { grid-template-columns: minmax(88px, 1fr) minmax(95px, 155px) minmax(76px, auto) auto 26px; }
+}
+@media (max-width: 760px) {
+  .calculator-screen .calc-selected-row { grid-template-columns: minmax(0, 1fr) auto 30px; }
+  .calculator-screen .calc-selected-row .calc-selected-plan-select { grid-column: 1; grid-row: 2; }
+  .calculator-screen .calc-include { grid-column: 2 / -1; grid-row: 2; justify-self: end; }
+  .calculator-screen .calc-categories li { grid-template-columns: 80px minmax(0, 1fr); }
+  .calculator-screen .calc-categories li strong { grid-column: 1 / -1; text-align: left; }
+}

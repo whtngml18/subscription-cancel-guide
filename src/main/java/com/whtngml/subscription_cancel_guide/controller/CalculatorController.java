@@ -26,11 +26,11 @@ public class CalculatorController {
         boolean preview = plans.isEmpty();
         if (preview) {
             plans = List.of(
-                    new CalculatorPlan(-1L, -1L, "넷플릭스", "스탠다드", "KRW", BillingPeriod.MONTHLY, new BigDecimal("13500"), new BigDecimal("13500"), "동시 시청 2대 · Full HD", false, null),
-                    new CalculatorPlan(-2L, -2L, "멜론", "스트리밍 이용권", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null),
-                    new CalculatorPlan(-3L, -3L, "티빙", "베이직 · 연간", "KRW", BillingPeriod.YEARLY, new BigDecimal("99000"), new BigDecimal("8250"), "연간 이용권", false, null),
-                    new CalculatorPlan(-4L, -4L, "스포티파이", "프리미엄", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null),
-                    new CalculatorPlan(-5L, -2L, "멜론", "스트리밍 클럽", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null)
+                    new CalculatorPlan(-1L, -1L, "넷플릭스", "스탠다드", "KRW", BillingPeriod.MONTHLY, new BigDecimal("13500"), new BigDecimal("13500"), "동시 시청 2대 · Full HD", false, null, "OTT", null),
+                    new CalculatorPlan(-2L, -2L, "멜론", "스트리밍 이용권", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null, "음악", null),
+                    new CalculatorPlan(-3L, -3L, "티빙", "베이직 · 연간", "KRW", BillingPeriod.YEARLY, new BigDecimal("99000"), new BigDecimal("8250"), "연간 이용권", false, null, "OTT", null),
+                    new CalculatorPlan(-4L, -4L, "스포티파이", "프리미엄", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null, "음악", null),
+                    new CalculatorPlan(-5L, -2L, "멜론", "스트리밍 클럽", "KRW", BillingPeriod.MONTHLY, new BigDecimal("10900"), new BigDecimal("10900"), "음악 무제한 감상", false, null, "음악", null)
             );
         }
         Map<Long, List<CalculatorPlan>> grouped = plans.stream().collect(Collectors.groupingBy(
