@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>내 구독 관리 · 구독 안내도</title>
+<link rel="stylesheet" href="subscription-budget.css"><link rel="stylesheet" href="my-subscriptions.css">
+<script src="my-subscriptions.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="wrap top-inner"><a class="brand" href="subscription-atlas.html#home"><span aria-hidden="true">↪</span>구독 안내도</a><nav aria-label="주 메뉴"><a href="subscription-atlas.html#browse">서비스 찾기</a><a aria-current="page" href="my-subscriptions-preview.html">내 구독</a><a href="subscription-budget-preview.html">구독료 계산기</a><button type="button" class="outline" id="account">내 정보</button></nav></div></header>
+<main class="wrap">
+<header class="intro"><div><h1>내 구독</h1><p>다음 결제일과 알림을 챙기고, 내 사용에 맞는 요금제를 확인하세요.</p></div><span class="mode">로그인 후 화면 예시</span></header>
+<div class="dashboard">
+<aside class="side">
+<section class="total panel"><h2>활성 구독 월 환산액</h2><p id="monthly" aria-live="polite">0원</p><div class="total-line"><span id="active-count">0개 이용 중</span><b id="annual">연 0원</b></div></section>
+<section class="panel upcoming"><h2>가장 가까운 결제</h2><div id="nearest"></div></section>
+<section class="panel notification"><div class="section-head"><h2>결제 알림</h2><button class="text-button" id="notification-settings">설정 →</button></div><p id="channels"></p><small>구독별 스위치로 알림을 관리해요.</small></section>
+<section class="panel connection"><h2>사용량 연결</h2><p id="connection-status">연결된 기기가 없어요.</p><button class="text-button" id="connect">기기 연결 안내 →</button></section>
+</aside>
+<div class="main-column">
+<section class="panel subscriptions" aria-labelledby="list-title">
+<div class="list-title section-head"><div><h2 id="list-title">등록한 구독 <span id="list-count"></span></h2></div><button class="primary" id="add">＋ 구독 등록</button></div>
+<div class="toolbar"><div class="filters" role="group" aria-label="구독 상태"><button aria-pressed="true" data-filter="active">이용 중</button><button aria-pressed="false" data-filter="ended">해지 완료</button></div><label>정렬 <select id="sort"><option value="date">결제 예정일순</option><option value="high">다음 청구 금액 높은순</option><option value="low">다음 청구 금액 낮은순</option></select></label></div>
+<div id="rows"></div>
+</section>
+<section class="panel analysis" aria-labelledby="analysis-heading"><div class="analysis-head section-head"><div><h2 id="analysis-heading">내 요금제가 잘 맞는지 확인</h2><p>저장한 구독과 사용 기록으로 확인해요.</p></div><span class="muted">AI 분석 예시</span></div><div id="analysis-body"></div></section>
+</div>
+</div>
+<p class="page-note">디자인 시안 · 요금과 분석은 예시 · 등록한 정보는 이 미리보기를 새로 열면 초기화돼요.</p>
+</main>
+<footer><div class="wrap">구독 안내도 <span>구독을 비교하려면</span> <a href="subscription-budget-preview.html">구독료 계산기 ↗</a></div></footer>
+
+<dialog id="editor" aria-labelledby="editor-title">
+<form id="edit-form">
+<div class="dialog-head"><div><h2 id="editor-title">구독 등록</h2><p>실제 이용 중인 구독 정보를 남겨 주세요.</p></div><button type="button" class="close" data-close="editor" aria-label="닫기">×</button></div>
+<div class="entry-tabs" role="group" aria-label="등록 방식"><button type="button" data-mode="catalog" aria-pressed="true">서비스에서 선택</button><button type="button" data-mode="custom" aria-pressed="false">직접 등록</button></div>
+<div id="catalog-fields"><label class="field">서비스 검색<input id="catalog-query" type="search" placeholder="앱 이름이나 상품 이름으로 검색"></label><div id="choices" class="choices"></div><label class="field">이용 중인 상품<select id="plan"></select></label><p id="plan-cost"></p></div>
+<div id="custom-fields" hidden><label class="field">서비스 이름<input id="custom-name" maxlength="70"></label><div class="form-columns"><label class="field">실제 청구 금액<input id="custom-price" type="number" min="0" max="1000000000" step="1"></label><label class="field">결제 주기<select id="custom-cycle"><option value="month">월간</option><option value="year">연간</option></select></label></div></div>
+<div class="form-columns"><label class="field">다음 결제일<input id="next-date" type="date" required></label><label class="field">결제처<select id="route"><option>서비스 직접 결제</option><option>App Store</option><option>Google Play</option><option>통신사·제휴 결제</option><option>모름/기타</option></select></label></div>
+<p id="route-help" hidden><a class="text-button" href="subscription-atlas.html#billing">결제처 확인 방법 ↗</a></p>
+<label class="check-row"><input type="checkbox" id="remind"> 이 구독의 결제 알림 받기</label><p id="no-channel" hidden>받을 채널을 설정해 주세요. <button type="button" class="text-button" id="configure-from-editor">알림 설정 →</button></p>
+<p id="form-error" role="alert"></p>
+<button class="primary save" type="submit">내 구독에 저장</button>
+</form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="settings-title"><form id="settings-form"><div class="dialog-head"><h2 id="settings-title">내 정보 · 알림 설정</h2><button class="close" type="button" data-close="settings" aria-label="설정 닫기">×</button></div><div class="account-detail"><b>구독 안내도 사용자</b><p>Google 로그인 · 계정 예시</p></div><label class="check-row"><input id="email-on" type="checkbox"> 이메일로 결제 알림 받기</label><label class="field">수신 이메일<input id="email" type="email" placeholder="이메일 주소"></label><label class="check-row"><input id="kakao-on" type="checkbox"> 카카오톡으로 결제 알림 받기</label><div id="kakao-fields" hidden><label class="field">수신 휴대폰 번호<input id="phone" type="tel" placeholder="010-1234-5678"></label><label class="check-row"><input id="kakao-consent" type="checkbox"> 카카오톡 알림 수신에 동의</label><button type="button" class="secondary" id="kakao-link">카카오톡 채널 연결 예시</button><p id="kakao-state"></p></div><label class="field">알림 시점<select id="lead"><option value="1">결제 1일 전</option><option value="3">결제 3일 전</option><option value="7">결제 7일 전</option></select></label><p class="help">실제 알림 발송과 계정 연결은 제공하지 않는 화면 시안이에요.</p><p id="settings-error" role="alert"></p><button type="submit" class="primary save">설정 저장</button></form></dialog>
+
+<dialog id="confirm" aria-labelledby="confirm-title"><div class="dialog-head"><h2 id="confirm-title"></h2><button type="button" class="close" data-close="confirm" aria-label="확인창 닫기">×</button></div><p id="confirm-text"></p><div class="confirm-actions"><button class="secondary" data-close="confirm">돌아가기</button><button class="primary" id="confirm-action"></button></div></dialog>
+
+<dialog id="usage" aria-labelledby="usage-title"><form id="usage-form"><div class="dialog-head"><div><h2 id="usage-title">사용 정보 입력</h2><p id="usage-name"></p></div><button type="button" class="close" data-close="usage" aria-label="사용 정보 닫기">×</button></div><label class="field">최근 30일 이용 시간<input id="hours" type="number" min="0" max="744" step="0.1" placeholder="모르면 비워 두세요"></label><label class="field">최근 30일 한도·이용 제한 때문에 불편했던 횟수<input id="blocks" type="number" min="0" max="10000" step="1" placeholder="예: 0"></label><label class="check-row"><input type="checkbox" id="needs"> 현재 요금제에 없는 기능이 필요해요</label><label class="field">필요한 기능<input id="feature" maxlength="100" placeholder="예: 오프라인 재생, 더 높은 화질"></label><p class="help">TV·PC 사용과 백그라운드 재생도 고려해 입력해 주세요.</p><button type="submit" class="primary save">사용 정보 반영</button></form></dialog>
+<dialog id="connection" aria-labelledby="connection-title"><div class="dialog-head"><h2 id="connection-title">휴대폰 사용량 연결</h2><button class="close" data-close="connection" aria-label="연결 안내 닫기">×</button></div><p>휴대폰 앱에서 사용 정보 접근을 허용한 뒤 연결하는 기능의 예시예요. 웹 방문만으로 다른 앱의 사용 시간을 가져올 수는 없어요.</p><p class="help">측정 범위는 해당 기기예요. 작업 한도, TV·PC 사용, 필요한 기능은 직접 보완할 수 있어요.</p><button class="primary save" id="mock-connect">연동된 화면 예시 보기</button></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>
