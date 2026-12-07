@@ -10,5 +10,6 @@ public class CalculatorService {
   return ids.stream().distinct().map(available::get).filter(java.util.Objects::nonNull)
     .filter(p->"KRW".equalsIgnoreCase(p.currency())&&p.monthlyKrw()!=null&&p.monthlyKrw().signum()>0).toList();
  }
- private CalculatorPlan toDto(com.whtngml.subscription_cancel_guide.domain.SubscriptionPlan p){var icon=p.getSubscription().getIcon();return new CalculatorPlan(p.getId(),p.getSubscription().getId(),p.getSubscription().getName(),p.getName(),p.getCurrency(),p.getPeriod(),p.getAmount(),p.getMonthlyEquivalentKrw(),p.getBenefits(),true,icon==null?null:icon.getId());}
+ private CalculatorPlan toDto(com.whtngml.subscription_cancel_guide.domain.SubscriptionPlan p){var icon=p.getSubscription().getIcon();return new CalculatorPlan(p.getId(),p.getSubscription().getId(),p.getSubscription().getName(),p.getName(),p.getCurrency(),p.getPeriod(),p.getAmount(),p.getMonthlyEquivalentKrw(),p.getBenefits(),true,icon==null?null:icon.getId(),
+   p.getSubscription().getCategory()==null?null:p.getSubscription().getCategory().getName(),p.getSubscription().getSlug());}
 }
