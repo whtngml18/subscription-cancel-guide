@@ -1,10 +1,14 @@
 package com.whtngml.subscription_cancel_guide.controller;
 
 import com.whtngml.subscription_cancel_guide.domain.GuideStep;
+import com.whtngml.subscription_cancel_guide.domain.GuideDevice;
+import com.whtngml.subscription_cancel_guide.domain.PaymentRoute;
+import com.whtngml.subscription_cancel_guide.service.PaymentGuideService;
 import com.whtngml.subscription_cancel_guide.domain.Subscription;
 import com.whtngml.subscription_cancel_guide.dto.GuideSummary;
 import com.whtngml.subscription_cancel_guide.repository.GuideStepRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
+import com.whtngml.subscription_cancel_guide.repository.SubscriptionPlanRepository;
 import com.whtngml.subscription_cancel_guide.service.FeedbackService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.EnumMap;
 
 @Controller
 @RequiredArgsConstructor
@@ -28,6 +33,9 @@ public class GuideController {
     private final SubscriptionRepository subscriptionRepository;
     private final GuideStepRepository guideStepRepository;
     private final FeedbackService feedbackService;
+    private final com.whtngml.subscription_cancel_guide.repository.PaymentGuideRepository paymentGuideRepository;
+    private final SubscriptionPlanRepository subscriptionPlanRepository;
+    private final PaymentGuideService paymentGuideService;
 
     @GetMapping("/guide/{slug}")
     public String guide(@PathVariable String slug, Model model) {
@@ -36,12 +44,36 @@ public class GuideController {
         List<GuideStep> steps = guideStepRepository.findAllBySubscriptionOrderByStepOrderAsc(subscription);
 
         model.addAttribute("subscription", subscription);
+        model.addAttribute("paymentRoutes", com.whtngml.subscription_cancel_guide.domain.PaymentRoute.values());
+        model.addAttribute("plans", subscriptionPlanRepository.findAllBySubscription_IdOrderById(subscription.getId()).stream()
+                .filter(com.whtngml.subscription_cancel_guide.domain.SubscriptionPlan::isActive).toList());
         model.addAttribute("steps", steps);
         model.addAttribute("summary", GuideSummary.of(steps, subscription.getChannels()));
         model.addAttribute("channelText", GuideSummary.channelText(subscription.getChannels()));
         model.addAttribute("feedbackCount", feedbackService.countFor(subscription));
         model.addAttribute("howTo", howTo(subscription, steps));
+        List<com.whtngml.subscription_cancel_guide.domain.PaymentGuide> cancelGuides = paymentGuideRepository.findAllBySubscription_IdAndModeOrderByRouteAscIdAsc(subscription.getId(), com.whtngml.subscription_cancel_guide.domain.GuideMode.CANCEL);
+        List<com.whtngml.subscription_cancel_guide.domain.PaymentGuide> refundGuides = paymentGuideRepository.findAllBySubscription_IdAndModeOrderByRouteAscIdAsc(subscription.getId(), com.whtngml.subscription_cancel_guide.domain.GuideMode.REFUND);
+        model.addAttribute("cancelGuides", cancelGuides);
+        model.addAttribute("refundGuides", refundGuides);
+        var illustrations = paymentGuideService.illustrations(cancelGuides);
+        illustrations.putAll(paymentGuideService.illustrations(refundGuides));
+        model.addAttribute("paymentGuideIllustrations", illustrations);
+        model.addAttribute("legacyWebsiteStepsVisible", !steps.isEmpty() && cancelGuides.stream().noneMatch(guide ->
+                guide.getRoute() == PaymentRoute.WEBSITE
+                        && (guide.getDevice() == GuideDevice.ANY || guide.getDevice() == GuideDevice.DESKTOP)));
+        model.addAttribute("cancelGuideAvailability", guideAvailability(cancelGuides));
+        model.addAttribute("refundGuideAvailability", guideAvailability(refundGuides));
         return "guide";
+    }
+
+    private Map<com.whtngml.subscription_cancel_guide.domain.PaymentRoute, Boolean> guideAvailability(
+            List<com.whtngml.subscription_cancel_guide.domain.PaymentGuide> guides) {
+        Map<com.whtngml.subscription_cancel_guide.domain.PaymentRoute, Boolean> availability = new EnumMap<>(com.whtngml.subscription_cancel_guide.domain.PaymentRoute.class);
+        for (com.whtngml.subscription_cancel_guide.domain.PaymentRoute route : com.whtngml.subscription_cancel_guide.domain.PaymentRoute.values()) {
+            availability.put(route, guides.stream().anyMatch(guide -> guide.getRoute() == route));
+        }
+        return availability;
     }
 
     // "이 방법이 맞았어요 / 달라요" 버튼

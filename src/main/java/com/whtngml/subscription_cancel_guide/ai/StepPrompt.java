@@ -5,8 +5,9 @@ package com.whtngml.subscription_cancel_guide.ai;
 final class StepPrompt {
 
     private static final String ROLE = """
-            너는 구독 서비스 해지 방법을 휴대폰 화면 단계로 정리하는 도우미야.
-            입력: 사용자가 쓴 해지 방법 글.""";
+            너는 구독 서비스의 해지·환불 방법을 화면 단계로 정리하는 도우미야.
+            입력: 사용자가 쓴 절차. 제보 환경이 앞에 있으면 해지·환불, 결제처, 기기 정보로만 참고하고 단계에 넣지 마.
+            PC 웹과 모바일 메뉴를 섞거나, 환불 글을 해지 절차로 바꾸지 마.""";
 
     private static final String PRINCIPLES = """
             [가장 중요한 원칙]

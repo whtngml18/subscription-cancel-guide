@@ -1,49 +1,44 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: pageHead('구독 해지 가이드', '넷플릭스, 멜론 같은 구독 서비스를 어디서 어떻게 해지하는지 단계별로 알려드려요.', '/')}"></head>
-<body>
-<header th:replace="~{fragments/layout :: siteHeader(false)}"></header>
-
-<main class="wrap">
-    <section class="hero">
-        <h1>구독 해지 가이드</h1>
-        <p class="lead">넷플릭스, 멜론 같은 구독 서비스를 어디서 어떻게 해지하는지 단계별로 알려드려요.</p>
-
-        <form class="hero-search" th:action="@{/search}" method="get" role="search">
-            <input type="search" name="q" placeholder="예: 넷플릭스" aria-label="서비스 이름">
-            <button class="btn btn-primary btn-lg" type="submit">검색</button>
-        </form>
-    </section>
-
-    <!-- 탭은 카테고리 화면 링크라 자바스크립트 없이도 동작한다. 자바스크립트가 있으면 home-filter.js가 이 화면에서 바로 거른다 -->
-    <nav class="tabs" aria-label="카테고리">
-        <ul>
-            <li><a th:href="@{/}" data-category="" aria-current="page">전체</a></li>
-            <li th:each="category : ${categories}">
-                <a th:href="@{/category/{slug}(slug=${category.slug})}"
-                   th:attr="data-category=${category.slug}"
-                   th:text="${category.name}">카테고리</a>
-            </li>
-        </ul>
-    </nav>
-
-    <section class="svc-group" th:each="group : ${groups}" th:attr="data-category=${group.category.slug}">
-        <h2 th:text="${group.category.name}">카테고리</h2>
-        <ul class="svc-list">
-            <li th:each="subscription : ${group.subscriptions}">
-                <a th:replace="~{fragments/ui :: serviceRow(${subscription}, ${stepCounts[subscription.id] ?: 0})}"></a>
-            </li>
-        </ul>
-    </section>
-
-    <p class="muted" th:if="${groups.isEmpty()}">아직 등록된 서비스가 없어요.</p>
-
-    <p class="notice" style="margin-top: 32px">
-        찾는 서비스가 없나요? <a th:href="@{/submit}">제보하기 →</a>
-    </p>
+<head th:replace="~{fragments/layout :: pageHead('구독 안내도 | 해지·환불 방법 찾기','서비스 이름이나 결제 내역에 표시된 사이트 주소로 해지·환불 방법을 찾아보세요.','/')}"></head>
+<body class="compact-page compact-wide catalog-page landing-page">
+<header class="catalog-header landing-header">
+  <a class="catalog-brand" th:href="@{/}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/calculator}">구독료 계산</a><a th:href="@{/about}">서비스 소개</a><a th:href="@{/faq}">FAQ</a><a class="header-login" th:href="@{/login}">로그인</a><a class="header-my" th:href="@{/my/subscriptions}">내 구독</a></nav>
+</header>
+<main>
+  <section class="landing-hero">
+    <div class="landing-hero-copy"><p class="eyebrow">SUBSCRIPTION HELP, IN ONE PLACE</p>
+      <h1>구독을 정리할 때,<br><span>필요한 길부터</span> 찾아보세요.</h1>
+      <p class="landing-lead">서비스 이름을 몰라도 괜찮아요. 영수증이나 카드 내역에 적힌 결제 사이트 주소로도 해지·환불 안내를 찾을 수 있어요.</p>
+      <form class="landing-search" th:action="@{/services}" method="get" role="search">
+        <label for="landing-q">서비스 이름 또는 결제 사이트 주소</label>
+        <div><span aria-hidden="true">⌕</span><input id="landing-q" type="search" name="q" placeholder="예: 멜론, tosspayments.com" autocomplete="off"><button type="submit">안내 찾기 <span aria-hidden="true">→</span></button></div>
+        <small>검색어는 등록된 서비스명·결제처·도메인과 비교하며, 입력한 주소에 직접 접속하지 않습니다.</small>
+      </form>
+      <a class="landing-directory-link" th:href="@{/services}">카테고리와 가나다순으로 전체 서비스 보기 →</a>
+    </div>
+    <aside class="landing-preview" aria-label="검색 후 확인할 안내 예시">
+      <div class="preview-window"><div class="preview-top"><span></span><span></span><span></span><b>안내 미리보기</b></div>
+        <div class="preview-brand"><span class="preview-mark">서</span><div><strong>서비스 안내</strong><small>결제 경로별 해지·환불 정보</small></div></div>
+        <div class="preview-tabs"><span class="selected">해지 방법</span><span>환불 방법</span></div>
+        <div class="preview-route"><i>01</i><div><b>결제한 곳 확인</b><small>공식 웹사이트 · Apple · Google Play 등</small></div><span>›</span></div>
+        <div class="preview-route"><i>02</i><div><b>경로별 단계 확인</b><small>공식 안내와 확인 날짜 함께 표시</small></div><span>›</span></div>
+        <div class="preview-caution"><span aria-hidden="true">!</span><p><b>해지 전 확인</b><br>결제 경로에 따라 해지하는 곳이 달라질 수 있어요.</p></div>
+      </div>
+      <p class="preview-caption">검색하고, 결제 경로를 확인한 다음, 필요한 안내만 따라가세요.</p>
+    </aside>
+  </section>
+  <section class="landing-features" aria-labelledby="landing-features-title">
+    <div class="landing-section-heading"><p class="eyebrow">WHAT YOU CAN DO</p><h2 id="landing-features-title">구독을 찾고, 확인하고, 정리하기</h2><p>공개 정보는 로그인 없이 둘러보고, 내 구독 관리는 필요할 때 시작할 수 있어요.</p></div>
+    <div class="landing-feature-grid">
+      <a class="landing-feature" th:href="@{/services}"><span class="feature-number">01</span><h3>서비스·결제처로 찾기</h3><p>서비스 이름이나 결제 내역의 사이트 주소를 검색해 안내 대상을 찾아요.</p><span class="feature-link">서비스 찾기 →</span></a>
+      <a class="landing-feature" th:href="@{/calculator}"><span class="feature-number">02</span><h3>구독료를 한눈에 계산</h3><p>선택한 서비스의 월·연간 비용과 월 환산 금액을 비교해요.</p><span class="feature-link">비용 계산하기 →</span></a>
+      <a class="landing-feature" th:href="@{/my/subscriptions}"><span class="feature-number">03</span><h3>내 구독과 결제일 관리</h3><p>직접 등록한 구독의 월 환산 비용, 다음 결제일과 알림 설정을 관리해요.</p><span class="feature-link">내 구독 열기 →</span></a>
+    </div>
+  </section>
+  <section class="landing-bottom-cta"><div><p class="eyebrow">START WITH A SEARCH</p><h2>먼저 찾고 싶은 서비스를 검색해 보세요.</h2><p>가입 없이 서비스 안내와 공개 구독료 계산기를 사용할 수 있어요.</p></div><a class="landing-cta-button" th:href="@{/services}">서비스 목록 보기 <span aria-hidden="true">→</span></a></section>
 </main>
-
-<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
-<script th:src="@{/js/home-filter.js}" defer></script>
+<footer class="landing-footer"><a th:href="@{/about}">서비스 소개</a><a th:href="@{/faq}">자주 묻는 질문</a><a th:href="@{/submit}">정보 제보</a><span>공식 절차를 쉽게 찾도록 돕는 안내 서비스입니다.</span></footer>
 </body>
 </html>

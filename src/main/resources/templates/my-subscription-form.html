@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('구독 정보 수정 | 구독 안내도','등록한 구독의 요금제와 결제일을 수정하세요.','/my/subscriptions')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a><nav><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a></nav></header>
+<main class="my-subscriptions-page edit-subscription-page">
+  <p class="eyebrow">내 구독 관리</p><h1>구독 정보 수정</h1><p th:text="${serviceName}">서비스</p>
+  <section class="add-subscription panel">
+    <form th:action="@{/my/subscriptions/{id}(id=${subscriptionId})}" th:object="${subscriptionForm}" method="post" class="subscription-entry-form">
+      <label class="wide-field">서비스 요금제<select th:field="*{planId}"><option value="">목록에서 선택하지 않음 · 직접 입력</option><option th:each="plan : ${plans}" th:value="${plan.id}" th:text="|${plan.subscription.name} · ${plan.name} · ${plan.amount} ${plan.currency}|">서비스 · 요금제</option></select></label>
+      <label>서비스 이름<input th:field="*{serviceName}" maxlength="100"></label><label>요금제 이름<input th:field="*{planName}" maxlength="100"></label>
+      <label>실제 결제 금액<input th:field="*{billingAmountKrw}" type="number" min="1" step="1"></label>
+      <label>결제 주기<select th:field="*{billingPeriod}"><option th:each="period : ${periods}" th:value="${period}" th:text="${period.name() == 'YEARLY' ? '연간' : '월간'}">월간</option></select></label>
+      <label>다음 결제일<input th:field="*{nextBillingDate}" type="date"></label>
+      <label>결제처<select th:field="*{paymentRoute}"><option th:each="route : ${routes}" th:value="${route}" th:text="${route.label}">결제처</option></select></label>
+      <label>월 이용 횟수<input th:field="*{monthlyUsageCount}" type="number" min="0" max="10000" placeholder="선택 입력"></label>
+      <label class="alert-toggle"><input th:field="*{inAppAlertEnabled}" type="checkbox"> 앱 안에서 결제 알림 받기</label>
+      <label class="alert-toggle"><input th:field="*{emailAlertEnabled}" type="checkbox"> 이메일 결제 알림 받기</label>
+      <p class="field-help wide-field">이메일 알림은 알림 설정의 전체 수신 동의가 있어야 전송됩니다.</p>
+      <p class="form-feedback" th:if="${formError}" th:text="${formError}" role="alert"></p>
+      <button class="primary-link submit-entry" type="submit">수정 저장</button>
+    </form>
+  </section>
+  <a class="login-back" th:href="@{/my/subscriptions}">내 구독으로 돌아가기</a>
+</main>
+</body>
+</html>

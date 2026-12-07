@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: adminHead(${subscription == null ? '새 서비스 등록' : subscription.name + ' 수정'} + ' | 구독 해지 가이드')}"></head>
-<body>
+<body class="compact-page compact-admin">
 <header th:replace="~{fragments/layout :: adminHeader}"></header>
 
 <main class="wrap-wide">
@@ -32,6 +32,7 @@
     </form>
 
     <th:block th:if="${subscription != null}">
+        <p><a class="btn btn-secondary" th:href="@{/admin/guides/{id}/catalog(id=${subscription.id})}">요금제와 검색 정보 관리 →</a> <a class="btn btn-secondary" th:href="@{/admin/guides/{id}/payment-guides(id=${subscription.id})}">결제 경로별 해지·환불 안내 →</a></p>
         <section>
             <div class="page-bar" style="margin-top: 32px">
                 <h2 style="margin: 0 auto 0 0">해지 단계</h2>

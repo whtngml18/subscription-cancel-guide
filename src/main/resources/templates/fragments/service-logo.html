@@ -1,0 +1,9 @@
+<span xmlns:th="http://www.thymeleaf.org"
+      th:fragment="mark(serviceName, iconId, logoClass, tint)"
+      th:with="knownLogos=${ {'넷플릭스':'netflix','멜론':'melon','티빙':'tving','스포티파이':'spotify'} }, brand=${knownLogos.get(serviceName)}"
+      class="service-logo" th:classappend="${logoClass + (brand != null ? ' service-logo-' + brand : '')}"
+      th:style="${tint != null ? '--brand:' + tint : null}" aria-hidden="true">
+  <img th:if="${iconId != null}" th:src="@{/icons/{id}(id=${iconId})}" alt="" width="40" height="40">
+  <img th:if="${iconId == null and brand != null}" th:src="@{/icons/services/{file}(file=${brand + (brand == 'tving' ? '.jpg' : '.ico')})}" alt="" width="40" height="40">
+  <span th:if="${iconId == null and brand == null}" th:text="${#strings.substring(serviceName, 0, 1)}">구</span>
+</span>

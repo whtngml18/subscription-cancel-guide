@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('내 구독 | 구독 안내도','얼마를 내는지, 얼마나 쓰는지 보고 나에게 맞는 요금제를 찾아보세요.','/my/subscriptions')}"></head>
+<body class="catalog-page my-dashboard-page subscription-overview">
+<header class="catalog-header">
+  <a class="catalog-brand" th:href="@{/services}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a class="active" th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a class="catalog-nav-box" th:href="@{/my/account}">내 정보</a></nav>
+</header>
+<main class="my-dashboard-wrap" th:attr="data-budget-key=|subscription-budget-${account.id}|,data-monthly-total=${monthlyTotal}">
+  <p class="form-feedback success-feedback" th:if="${param.alertsSaved}">이 구독의 알림 설정을 저장했어요.</p>
+  <header class="my-dashboard-heading">
+    <div><h1>내 구독</h1><p>얼마를 내는지, 얼마나 쓰는지 보고 나에게 맞는 요금제를 찾아보세요.</p></div>
+    <span class="dashboard-account" th:text="${account.displayName}">계정</span>
+  </header>
+  <div class="my-dashboard-grid">
+    <aside class="my-dashboard-sidebar">
+      <section class="dashboard-total">
+        <span>월 환산 구독료</span>
+        <strong th:text="|${#numbers.formatDecimal(monthlyTotal, 0, 'COMMA', 0, 'POINT')}원|">0원</strong>
+        <span th:text="|구독 ${#lists.size(activeSubscriptions)}개|">구독 0개</span>
+        <div><span>연간 예상<b th:text="|${#numbers.formatDecimal(monthlyTotal * 12, 0, 'COMMA', 0, 'POINT')}원|">0원</b></span>
+          <span>하루 평균<b th:text="|${#numbers.formatDecimal(monthlyTotal * 12 / 365, 0, 'COMMA', 0, 'POINT')}원|">0원</b></span></div>
+      </section>
+      <section class="calc-budget-card dashboard-budget">
+        <label for="dashboard-budget">월 예산</label>
+        <div class="calc-budget-input"><input id="dashboard-budget" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 60000"><span>원</span></div>
+        <div class="budget-track" aria-hidden="true"><span id="dashboard-budget-meter"></span></div>
+        <p><span id="dashboard-budget-ratio">선택 입력</span><strong id="dashboard-budget-balance"></strong></p>
+      </section>
+      <section class="dashboard-side-card dashboard-usage">
+        <h2>사용 정보</h2><span class="usage-source">직접 기록</span>
+        <p>월 이용 횟수를 기록해 요금제 비교에 활용해 보세요.</p>
+        <a th:href="@{/my/settings#usage}">사용 정보 확인 →</a>
+      </section>
+      <details class="dashboard-side-card dashboard-billing">
+        <summary>결제일·알림 관리</summary>
+        <p th:if="${nextBillingSubscription != null}">
+          다음 결제 <strong th:text="${#temporals.format(nextBillingSubscription.nextBillingDate, 'yyyy.MM.dd')}">날짜</strong>
+          <span th:text="${nextBillingSubscription.serviceName}">서비스</span>
+        </p>
+        <p th:if="${nextBillingSubscription == null}">예정된 결제가 없어요.</p>
+        <a th:href="@{/my/settings}">이메일·앱 알림 설정 →</a>
+      </details>
+    </aside>
+
+    <div class="dashboard-main-column">
+      <section class="my-dashboard-list" aria-labelledby="dashboard-add-title">
+        <div class="calc-find dashboard-find">
+          <h2 id="dashboard-add-title">구독 추가</h2>
+          <div class="calc-search">
+            <span class="material-symbols-rounded" aria-hidden="true">search</span>
+            <label class="sr-only" for="dashboard-search">서비스명으로 검색해서 추가</label>
+            <input id="dashboard-search" type="search" placeholder="서비스명으로 검색해서 추가" autocomplete="off">
+          </div>
+          <div class="dashboard-search-results" id="dashboard-search-results" hidden></div>
+          <button class="dashboard-text-button" type="button" data-open-register>직접 등록 →</button>
+        </div>
+        <header class="dashboard-list-toolbar">
+          <h3>등록한 구독 <small id="dashboard-list-count" th:text="|${#lists.size(activeSubscriptions)}개|">0개</small></h3>
+          <span class="dashboard-usage-heading">월 이용량</span>
+          <details class="dashboard-list-options">
+            <summary>보기 설정</summary>
+            <div>
+              <div class="dashboard-state-tabs" role="group" aria-label="구독 상태"><button class="active" type="button" data-list-state="active" aria-pressed="true">이용 중</button><button type="button" data-list-state="ended" aria-pressed="false">해지 완료</button></div>
+              <label>정렬 <select id="subscription-sort"><option value="date">결제 예정일순</option><option value="amount">금액순</option><option value="name">가나다순</option></select></label>
+            </div>
+          </details>
+        </header>
+        <div class="dashboard-subscription-list" id="dashboard-subscription-list">
+          <article class="dashboard-subscription-row" th:each="item : ${subscriptions}"
+                   th:with="rowPlans=${item.service != null ? plansByService.get(item.service.id) : null}"
+                   th:attr="data-state=${item.active ? 'active' : 'ended'},data-date=${item.nextBillingDate},data-amount=${item.monthlyCostKrw},data-name=${item.serviceName}">
+            <div class="dashboard-service-cell">
+              <span th:replace="~{fragments/service-logo :: mark(${item.serviceName},${item.service != null and item.service.icon != null ? item.service.icon.id : null},'dashboard-service-logo',null)}"></span>
+              <strong th:text="${item.serviceName}">서비스 이름</strong>
+            </div>
+            <select class="dashboard-row-plan" th:if="${item.active and rowPlans != null and !rowPlans.isEmpty()}"
+                    th:aria-label="|${item.serviceName} 요금제|" th:attr="data-edit-url=@{/my/subscriptions/{id}/edit(id=${item.id})}">
+              <option value="" th:if="${item.plan == null or !rowPlans.contains(item.plan)}" th:text="${item.planName}">현재 요금제</option>
+              <option th:each="plan : ${rowPlans}" th:value="${plan.id}" th:selected="${item.plan != null and item.plan.id == plan.id}" th:text="${plan.name}">요금제</option>
+            </select>
+            <span class="dashboard-row-plan dashboard-fixed-plan" th:unless="${item.active and rowPlans != null and !rowPlans.isEmpty()}" th:text="${item.planName}">요금제</span>
+            <a class="dashboard-row-usage" th:href="@{/my/subscriptions/{id}/usage(id=${item.id})}">
+              <span th:text="${item.monthlyUsageCount != null ? '월 ' + item.monthlyUsageCount + '회' : '사용량 기록하기'}">월 이용량</span>
+              <small th:if="${item.monthlyUsageCount != null}">직접 입력</small>
+            </a>
+            <div class="dashboard-row-cost"><strong th:text="|${#numbers.formatDecimal(item.billingAmountKrw, 0, 'COMMA', 0, 'POINT')}원|">청구액</strong><small th:text="${item.billingPeriod.name() == 'YEARLY' ? ' /년' : ' /월'}"> /월</small></div>
+            <details class="dashboard-entry-menu">
+              <summary th:aria-label="|${item.serviceName} 관리|">⋯</summary>
+              <div class="dashboard-entry-actions">
+                <p><strong th:text="${#temporals.format(item.nextBillingDate, 'yyyy.MM.dd')}">결제일</strong> · <span th:text="${item.paymentRoute.label}">결제처</span></p>
+                <a th:href="@{/my/subscriptions/{id}/edit(id=${item.id})}">구독 정보 수정</a>
+                <a th:if="${item.service != null}" th:href="@{/guide/{slug}(slug=${item.service.slug})}">해지·환불 안내 ↗</a>
+                <form th:if="${item.active}" th:action="@{/my/subscriptions/{id}/alerts(id=${item.id})}" method="post" class="row-alert-form">
+                  <label><input type="checkbox" name="inAppAlertEnabled" value="true" th:checked="${item.inAppAlertEnabled}"> 앱</label>
+                  <label><input type="checkbox" name="emailAlertEnabled" value="true" th:checked="${item.emailAlertEnabled}"> 이메일</label><button type="submit">알림 저장</button>
+                </form>
+                <form th:if="${item.active}" th:action="@{/my/subscriptions/{id}/cancel(id=${item.id})}" method="post"><button type="submit">해지 완료로 표시</button></form>
+                <form th:action="@{/my/subscriptions/{id}/delete(id=${item.id})}" method="post" data-confirm-delete><button class="danger-action" type="submit">삭제</button></form>
+              </div>
+            </details>
+          </article>
+        </div>
+        <p class="dashboard-empty dashboard-filter-empty" th:text="${subscriptions.isEmpty() ? '등록한 구독이 없어요. 서비스명으로 검색하거나 직접 등록해 보세요.' : '이 상태의 구독이 없어요.'}" th:hidden="${!activeSubscriptions.isEmpty()}">이 상태의 구독이 없어요.</p>
+        <footer class="dashboard-list-footer" th:if="${!activeSubscriptions.isEmpty()}">
+          <p>서비스·요금제별 가격과 사용 기록을 함께 살펴보세요.</p>
+          <a class="btn btn-primary" href="#plan-recommendations">비용·요금제 분석하기 <span aria-hidden="true">↗</span></a>
+        </footer>
+      </section>
+
+      <section class="dashboard-featured" id="plan-analysis-result" th:if="${recommendationId != null}">
+        <h2>나에게 맞는 요금제</h2>
+        <article class="dashboard-comparison-result" th:each="item : ${activeSubscriptions}" th:if="${item.id == recommendationId}">
+          <header><h3 th:text="|${item.serviceName} · 요금제 분석|">요금제 분석</h3></header>
+          <p th:text="${recommendation}" role="status">분석 결과</p>
+          <footer>비교 근거 · 등록된 요금제 정보와 직접 입력한 월 이용 횟수</footer>
+        </article>
+      </section>
+
+      <section class="dashboard-recommendations" id="plan-recommendations" th:if="${!activeSubscriptions.isEmpty()}">
+        <header class="dashboard-recommendations-heading">
+          <h2>서비스별 요금제 추천</h2><span th:text="|이용 중인 서비스 ${#lists.size(activeSubscriptions)}개|">이용 중인 서비스</span>
+        </header>
+        <details class="recommendation-card" name="service-recommendations" th:each="item, status : ${activeSubscriptions}"
+                 th:open="${recommendationId != null ? recommendationId == item.id : status.first}"
+                 th:with="rowPlans=${item.service != null ? plansByService.get(item.service.id) : null},hasUsage=${item.monthlyUsageCount != null and item.monthlyUsageCount > 0}">
+          <summary class="recommendation-card-heading">
+            <span><strong th:text="|${item.serviceName} · 현재 ${item.planName}|">서비스 · 현재 요금제</strong>
+              <small th:text="${hasUsage ? '등록된 요금제와 기록한 사용량을 확인하세요.' : '이용량을 기록하면 요금제 비교에 활용할 수 있어요.'}">설명</small></span>
+            <span class="recommendation-summary-state"><span th:text="${hasUsage ? '사용 정보 확인' : '사용 정보 보완'}">상태</span><span class="material-symbols-rounded" aria-hidden="true">expand_more</span></span>
+          </summary>
+          <div class="recommendation-body">
+            <div class="recommendation-facts">
+              <div><small>확인한 사용량</small><strong th:text="${hasUsage ? '월 ' + item.monthlyUsageCount + '회' : '사용량 기록 필요'}">월 이용량</strong><span>직접 입력한 이용 횟수</span></div>
+              <div><small>현재 요금제</small><strong th:text="${item.planName}">요금제</strong><span th:text="|월 환산 ${#numbers.formatDecimal(item.monthlyCostKrw, 0, 'COMMA', 0, 'POINT')}원|">월 요금</span></div>
+            </div>
+            <section class="recommendation-compare" th:if="${rowPlans != null}" th:attr="data-current-monthly=${item.monthlyCostKrw}" hidden>
+              <label>비교할 요금제
+                <select class="compare-plan">
+                  <option th:each="plan : ${rowPlans}" th:if="${(item.plan == null or item.plan.id != plan.id) and plan.monthlyEquivalentKrw != null and plan.benefits != null and !plan.benefits.isBlank()}"
+                          th:value="${plan.id}" th:attr="data-monthly=${plan.monthlyEquivalentKrw},data-benefits=${plan.benefits}" th:text="${plan.name}">요금제</option>
+                </select>
+              </label>
+              <div class="recommendation-compare-grid">
+                <div><small>현재</small><strong th:text="|${item.planName} · 월 ${#numbers.formatDecimal(item.monthlyCostKrw, 0, 'COMMA', 0, 'POINT')}원|">요금제·가격</strong><span th:if="${item.plan != null and item.plan.benefits != null}" th:text="${item.plan.benefits}">현재 혜택</span></div>
+                <div><small>비교할 요금제</small><strong data-comparison-price></strong><span data-comparison-benefits></span></div>
+              </div>
+              <p data-comparison-total></p>
+            </section>
+            <p class="recommendation-explanation" th:text="${hasUsage ? '이용 횟수와 함께 필요한 혜택이 있는지 확인해 보세요.' : '이용 횟수를 기록한 뒤 서비스에 필요한 기능과 요금제 혜택을 비교해 보세요.'}">비교 안내</p>
+            <footer class="recommendation-actions">
+              <span th:text="|현재 월 ${#numbers.formatDecimal(item.monthlyCostKrw, 0, 'COMMA', 0, 'POINT')}원|">현재 요금</span>
+              <a th:href="@{/my/subscriptions/{id}/usage(id=${item.id})}" th:text="${hasUsage ? '사용량 보완 →' : '사용량 기록 →'}">사용량 기록 →</a>
+              <form th:if="${aiPlanAdviceEnabled and item.plan != null and hasUsage}" th:action="@{/my/subscriptions/{id}/recommendation(id=${item.id})}" method="post"><button class="btn btn-primary" type="submit">AI 요금제 비교 →</button></form>
+              <a th:if="${!aiPlanAdviceEnabled and item.plan != null}" th:href="@{/my/settings}">AI 비교 설정 →</a>
+            </footer>
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog class="register-dialog" id="register-dialog" th:attr="data-form-error=${formError != null}"><form th:action="@{/my/subscriptions}" th:object="${subscriptionForm}" method="post" class="register-dialog-form">
+  <header><div><p class="eyebrow">NEW SUBSCRIPTION</p><h2>구독 등록</h2></div><button type="button" class="dialog-close" aria-label="닫기" data-close-register>×</button></header><p class="field-help">요금제 목록에서 고르거나 서비스와 금액을 직접 입력하세요.</p>
+  <label class="wide-field">서비스·요금제 선택 <select th:field="*{planId}"><option value="">선택하지 않고 직접 입력</option><option th:each="plan : ${plans}" th:value="${plan.id}" th:text="|${plan.subscription.name} · ${plan.name} · ${plan.amount} ${plan.currency}|">서비스 · 요금제</option></select></label>
+  <label>서비스 이름<input th:field="*{serviceName}" maxlength="100" placeholder="예: 멜론"></label><label>요금제 이름<input th:field="*{planName}" maxlength="100" placeholder="예: 스트리밍 이용권"></label>
+  <label>실제 결제 금액<input th:field="*{billingAmountKrw}" type="number" min="1" placeholder="영수증의 금액"></label><label>결제 주기<select th:field="*{billingPeriod}"><option th:each="period : ${periods}" th:value="${period}" th:text="${period.name() == 'YEARLY' ? '연간' : '월간'}">월간</option></select></label>
+  <label>다음 결제일<input th:field="*{nextBillingDate}" type="date"></label><label>결제처<select th:field="*{paymentRoute}"><option th:each="route : ${routes}" th:value="${route}" th:text="${route.label}">결제처</option></select></label>
+  <label>월 이용 횟수 <small>선택</small><input th:field="*{monthlyUsageCount}" type="number" min="0" max="10000" placeholder="예: 12회"></label>
+  <label class="register-alert-choice"><input th:field="*{inAppAlertEnabled}" type="checkbox"> 앱 알림 받기</label><label class="register-alert-choice"><input th:field="*{emailAlertEnabled}" type="checkbox"> 이메일 알림 받기</label>
+  <p class="field-help wide-field">이메일 알림은 <a th:href="@{/my/settings}">알림 설정</a>에서 수신 동의와 주소를 확인해 주세요.</p><p class="form-feedback wide-field" th:if="${formError}" th:text="${formError}" role="alert"></p><button class="btn btn-primary register-submit" type="submit">내 구독에 저장</button>
+</form></dialog>
+<script defer th:src="@{/js/my-subscriptions.js(v=26)}"></script>
+</body></html>
+

@@ -4,7 +4,10 @@ import com.whtngml.subscription_cancel_guide.ai.AiPreviewRateLimiter;
 import com.whtngml.subscription_cancel_guide.ai.AiStepsJson;
 import com.whtngml.subscription_cancel_guide.ai.StepParseException;
 import com.whtngml.subscription_cancel_guide.ai.StepParser;
+import com.whtngml.subscription_cancel_guide.domain.GuideDevice;
+import com.whtngml.subscription_cancel_guide.domain.GuideMode;
 import com.whtngml.subscription_cancel_guide.domain.IconImage;
+import com.whtngml.subscription_cancel_guide.domain.PaymentRoute;
 import com.whtngml.subscription_cancel_guide.dto.AiStep;
 import com.whtngml.subscription_cancel_guide.dto.AiStepsResult;
 import com.whtngml.subscription_cancel_guide.dto.SubmissionForm;
@@ -23,7 +26,6 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -31,7 +33,6 @@ import java.util.List;
 import static org.springframework.util.StringUtils.hasText;
 
 @Controller
-@RequestMapping("/submit")
 @RequiredArgsConstructor
 public class SubmissionController {
 
@@ -54,16 +55,30 @@ public class SubmissionController {
     }
 
     // 검색 결과가 없을 때 /submit?name=검색어 로 들어오면 서비스 이름을 미리 채운다
-    @GetMapping
-    public String form(@RequestParam(required = false) String name, Model model) {
+    @ModelAttribute("guideModes")
+    public GuideMode[] guideModes() { return GuideMode.values(); }
+
+    @ModelAttribute("paymentRoutes")
+    public PaymentRoute[] paymentRoutes() { return PaymentRoute.values(); }
+
+    @ModelAttribute("guideDevices")
+    public GuideDevice[] guideDevices() { return GuideDevice.values(); }
+
+    @GetMapping({"/submit", "/services/report"})
+    public String form(@RequestParam(required = false) String name,
+                       @RequestParam(required = false) GuideMode mode,
+                       @RequestParam(required = false) PaymentRoute route, Model model) {
         SubmissionForm form = new SubmissionForm();
         form.setServiceName(name);
+        form.setGuideMode(mode);
+        form.setPaymentRoute(route);
+        form.setGuideContextRequired(true);
         model.addAttribute("form", form);
         return "submit";
     }
 
     // AI로 글을 단계로 나눠 휴대폰 도식으로 미리 보여 준다. 저장은 하지 않는다.
-    @PostMapping("/preview")
+    @PostMapping("/submit/preview")
     public String preview(@Valid @ModelAttribute("form") SubmissionForm form, BindingResult bindingResult,
                           HttpServletRequest request, Model model) {
         form.setAiStepsJson(null);
@@ -74,7 +89,7 @@ public class SubmissionController {
                 model.addAttribute("reselectIcon", true);
             }
         }
-        checkTemplate(form, bindingResult);
+        checkInput(form, bindingResult);
         if (bindingResult.hasErrors()) {
             return "submit";
         }
@@ -95,6 +110,11 @@ public class SubmissionController {
         try {
             String serviceName = form.getServiceName().strip();
             String rawText = form.getRawText().strip();
+            if (form.hasGuideContext()) {
+                rawText = "[제보 환경: " + form.getGuideMode().getLabel() + " / "
+                        + form.getPaymentRoute().getGuideLabel() + " / "
+                        + form.getGuideDevice().getLabel() + "]\n" + rawText;
+            }
             AiStepsResult result = screenshots.isEmpty() ? stepParser.parse(serviceName, rawText)
                     : stepParser.parse(serviceName, rawText, screenshots);
             if (screenshots.isEmpty() || retainsFiles) {
@@ -107,11 +127,11 @@ public class SubmissionController {
         return "submit";
     }
 
-    @PostMapping
+    @PostMapping("/submit")
     public String submit(@Valid @ModelAttribute("form") SubmissionForm form, BindingResult bindingResult,
                          HttpServletRequest request, Model model) {
         markReselect(form, model);
-        checkTemplate(form, bindingResult);
+        checkInput(form, bindingResult);
         if (!bindingResult.hasErrors() && !submitRateLimiter.tryAcquire(request.getRemoteAddr())) {
             form.setAiStepsJson(null);
             model.addAttribute("aiError", "제보는 1시간에 10번까지 보낼 수 있어요. 잠시 뒤 다시 보내 주세요.");
@@ -135,7 +155,7 @@ public class SubmissionController {
         return "redirect:/submit/done";
     }
 
-    @GetMapping("/done")
+    @GetMapping("/submit/done")
     public String done() {
         return "submit-done";
     }
@@ -155,7 +175,18 @@ public class SubmissionController {
         }
     }
 
-    private void checkTemplate(SubmissionForm form, BindingResult bindingResult) {
+    private void checkInput(SubmissionForm form, BindingResult bindingResult) {
+        if (form.needsGuideContext()) {
+            if (form.getGuideMode() == null && !bindingResult.hasFieldErrors("guideMode")) {
+                bindingResult.rejectValue("guideMode", "required", "해지 또는 환불을 선택해 주세요.");
+            }
+            if (form.getPaymentRoute() == null && !bindingResult.hasFieldErrors("paymentRoute")) {
+                bindingResult.rejectValue("paymentRoute", "required", "결제한 곳을 선택해 주세요.");
+            }
+            if (form.getGuideDevice() == null && !bindingResult.hasFieldErrors("guideDevice")) {
+                bindingResult.rejectValue("guideDevice", "required", "안내에 사용한 기기를 선택해 주세요.");
+            }
+        }
         if (!bindingResult.hasFieldErrors("rawText") && form.hasTemplateLeft()) {
             bindingResult.rejectValue("rawText", "template", "괄호 안을 실제 내용으로 바꿔 주세요.");
         }

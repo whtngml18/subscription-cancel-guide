@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"><body>
+<article th:fragment="record(guide, illustrations, color)" class="guide-recorded">
+  <p class="guide-device-label" th:text="${guide.device.publicLabel}">기기</p>
+  <h3 th:text="${guide.title}">안내 제목</h3>
+  <ol class="guide-instruction-list"><li th:each="line : ${guide.instructionLines}" th:text="${line}">안내 단계</li></ol>
+  <details class="guide-illustrations" th:if="${illustrations != null and !illustrations.isEmpty()}"
+           th:attr="data-guide-device=${guide.device.name()}">
+    <summary>단계별 안내 그림 보기</summary>
+    <ol th:replace="~{fragments/steps :: stepList(${illustrations}, ${color})}"></ol>
+  </details>
+  <p class="guide-inline-caution" th:if="${guide.caution != null}" th:text="${guide.caution}">주의사항</p>
+  <div class="guide-source-line">
+    <span th:text="${guide.verifiedAt != null ? '최종 확인 ' + #temporals.format(guide.verifiedAt, 'yyyy.M.d') : '최종 확인일 정보 없음'}">최종 확인일</span>
+    <a th:if="${guide.officialUrl != null}" th:href="${guide.officialUrl}" target="_blank" rel="noopener noreferrer">공식 안내 페이지 ↗</a>
+  </div>
+</article>
+</body></html>

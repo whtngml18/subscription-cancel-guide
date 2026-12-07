@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: adminHead(${submission.serviceName} + ' 제보 | 구독 해지 가이드')}"></head>
-<body>
+<body class="compact-page compact-admin compact-wide">
 <header th:replace="~{fragments/layout :: adminHeader}"></header>
 
 <main class="wrap-wide">
@@ -25,7 +25,15 @@
         <div>
             <fieldset class="form-section">
                 <legend>보낸 내용</legend>
-                <p class="raw-text" th:text="${submission.rawText}">해지 방법 글</p>
+                <p class="report-review-context" th:if="${submission.hasGuideContext()}">
+                    <strong th:text="${submission.guideMode.label}">안내 종류</strong>
+                    <span th:text="${submission.paymentRoute.guideLabel}">결제처</span>
+                    <span th:text="${submission.guideDevice.label}">기기</span>
+                </p>
+                <p class="raw-text" th:text="${submission.rawText}">제보 글</p>
+                <p th:if="${submission.officialGuideUrl != null}">제보한 공식 주소
+                    <span th:text="${submission.officialGuideUrl}">공식 주소</span>
+                </p>
                 <p class="field-help" th:unless="${screenshotOrders.isEmpty()}">
                     캡처는 승인하거나 반려하면 지워져요. 필요한 메뉴 이름은 승인 전에 옮겨 적으세요.
                 </p>
@@ -93,11 +101,15 @@
                 <p th:text="'이미 \'' + ${sameName.name} + '\' 가이드가 있어요. 새로 만들지 않고 이 가이드를 고칠 수 있어요.'">이미 가이드가 있어요.</p>
                 <form th:action="@{/admin/submissions/{id}/approve-existing(id=${submission.id})}" method="post">
                     <div class="check-list">
-                        <label th:unless="${aiSteps.isEmpty()}">
+                        <label th:if="${submission.hasGuideContext()}">
+                            <input type="checkbox" id="importAiStepsExisting" name="importAiSteps" value="true">
+                            이 결제처·기기 안내에 단계와 그림 적용 (같은 안내가 있으면 교체)
+                        </label>
+                        <label th:if="${!submission.hasGuideContext() and !aiSteps.isEmpty()}">
                             <input type="checkbox" id="importAiStepsExisting" name="importAiSteps" value="true">
                             기존 해지 단계를 지우고 AI 단계로 바꾸기
                         </label>
-                        <label th:if="${submission.hasDetails()}">
+                        <label th:if="${!submission.hasGuideContext() and submission.hasDetails()}">
                             <input type="checkbox" id="importDetailsExisting" name="importDetails" value="true">
                             해지하는 곳·주의할 점을 제보 내용으로 바꾸기
                         </label>
@@ -116,15 +128,19 @@
                 <p class="muted">서비스 정보를 채우고 승인하면, 다음 화면에서 해지 단계를 입력해요.</p>
                 <th:block th:replace="~{fragments/subscription-fields :: fields}"></th:block>
                 <div class="check-list">
-                    <label th:unless="${aiSteps.isEmpty()}">
+                    <label th:if="${submission.hasGuideContext()}">
+                        <input type="checkbox" id="importAiSteps" name="importAiSteps" value="true">
+                        이 결제처·기기 안내에 검토한 단계와 그림 적용
+                    </label>
+                    <label th:if="${!submission.hasGuideContext() and !aiSteps.isEmpty()}">
                         <input type="checkbox" id="importAiSteps" name="importAiSteps" value="true" checked>
                         AI 단계를 해지 단계로 가져오기
                     </label>
-                    <label th:if="${submission.hasDetails()}">
+                    <label th:if="${!submission.hasGuideContext() and submission.hasDetails()}">
                         <input type="checkbox" id="importDetails" name="importDetails" value="true" checked aria-describedby="importDetails-help">
                         해지하는 곳·주의할 점 가져오기
                     </label>
-                    <p class="field-help" id="importDetails-help" th:if="${submission.hasDetails()}">체크하면 위에 쓴 값 대신 제보 내용을 써요.</p>
+                    <p class="field-help" id="importDetails-help" th:if="${!submission.hasGuideContext() and submission.hasDetails()}">체크하면 위에 쓴 값 대신 제보 내용을 써요.</p>
                     <label th:if="${submission.icon != null}">
                         <input type="checkbox" id="importIcon" name="importIcon" value="true" checked>
                         아이콘 가져오기 (위에서 새 아이콘을 올리면 그것을 써요)

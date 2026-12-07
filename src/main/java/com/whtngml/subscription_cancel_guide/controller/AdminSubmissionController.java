@@ -112,9 +112,8 @@ public class AdminSubmissionController {
 
         Long subscriptionId = submissionService.approveAsNew(id, form, uploadedIcon,
                 importAiSteps, importDetails, importIcon);
-        redirectAttributes.addFlashAttribute("message", importAiSteps && submission.getAiStepsJson() != null
-                ? "제보를 승인하고 AI 단계를 가져왔어요. 제보 원문과 비교해서 고치세요."
-                : "제보를 승인했어요. 아래 제보 원문을 보고 해지 단계를 추가하세요.");
+        redirectAttributes.addFlashAttribute("message", approvalMessage(submission, importAiSteps));
+        if (submission.hasGuideContext()) return "redirect:/admin/guides/" + subscriptionId + "/payment-guides";
         return "redirect:/admin/guides/" + subscriptionId + "/edit";
     }
 
@@ -124,12 +123,21 @@ public class AdminSubmissionController {
                                     @RequestParam(defaultValue = "false") boolean importDetails,
                                     @RequestParam(defaultValue = "false") boolean importIcon,
                                     RedirectAttributes redirectAttributes) {
-        boolean hasAiSteps = submissionService.getSubmission(id).getAiStepsJson() != null;
+        Submission submission = submissionService.getSubmission(id);
         Long subscriptionId = submissionService.approveToExisting(id, importAiSteps, importDetails, importIcon);
-        redirectAttributes.addFlashAttribute("message", importAiSteps && hasAiSteps
-                ? "기존 서비스로 승인하고 해지 단계를 AI 단계로 바꿨어요. 제보 원문과 비교해서 고치세요."
-                : "기존 서비스로 승인했어요. 제보 원문을 보고 해지 단계를 고치세요.");
+        redirectAttributes.addFlashAttribute("message", approvalMessage(submission, importAiSteps));
+        if (submission.hasGuideContext()) return "redirect:/admin/guides/" + subscriptionId + "/payment-guides";
         return "redirect:/admin/guides/" + subscriptionId + "/edit";
+    }
+
+    private String approvalMessage(Submission submission, boolean importSteps) {
+        if (submission.hasGuideContext()) {
+            return importSteps ? "제보를 승인하고 결제처와 기기에 맞는 안내에 반영했어요."
+                    : "제보를 승인했어요. 결제처와 기기에 맞는 안내는 수정 화면에서 추가할 수 있어요.";
+        }
+        return importSteps && submission.getAiStepsJson() != null
+                ? "제보를 승인하고 AI 단계를 가져왔어요. 제보 원문과 비교해 주세요."
+                : "제보를 승인했어요. 제보 원문을 보고 해지 단계를 확인해 주세요.";
     }
 
     // ---------- 반려 ----------

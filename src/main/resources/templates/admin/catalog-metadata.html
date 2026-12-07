@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: adminHead('요금제와 검색 정보 | 구독 안내도')}"></head>
+<body class="compact-page compact-admin">
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+<main class="wrap-wide">
+    <p><a th:href="@{/admin/guides/{id}/edit(id=${subscription.id})}">← 서비스 수정</a></p>
+    <h1>요금제와 검색 정보</h1>
+    <p th:text="${subscription.name}">서비스</p>
+    <p class="alert-success" th:if="${message}" th:text="${message}"></p>
+    <form method="post" th:action="@{/admin/guides/{id}/catalog(id=${subscription.id})}" th:object="${form}">
+        <div class="alert-error" role="alert" th:if="${#fields.hasAnyErrors()}">
+            <p>입력한 내용을 확인해 주세요.</p>
+            <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+        </div>
+        <h2>요금제</h2>
+        <p>공식 출처와 확인일을 입력해 주세요. 원화는 월 환산액을 자동 계산해요. 외화는 검증한 원화 월 환산액이 있을 때만 가격 정렬에 반영돼요.</p>
+        <div id="plan-rows">
+            <fieldset th:each="plan, row : *{plans}" data-row="plans" class="admin-repeat-fields">
+                <legend>요금제</legend>
+                <input type="hidden" th:field="*{plans[__${row.index}__].id}">
+                <label>상품 이름 <input th:field="*{plans[__${row.index}__].name}" maxlength="100"></label>
+                <label>실제 결제 금액 <input type="number" min="0" step="0.01" th:field="*{plans[__${row.index}__].amount}"></label>
+                <label>통화 <input th:field="*{plans[__${row.index}__].currency}" maxlength="3" placeholder="KRW"></label>
+                <label>결제 주기 <select th:field="*{plans[__${row.index}__].period}"><option value="MONTHLY">월간</option><option value="YEARLY">연간</option></select></label>
+                <label>외화 상품의 원화 월 환산액 <input type="number" min="0" step="0.0001" th:field="*{plans[__${row.index}__].monthlyEquivalentKrw}"></label>
+                <label>공식 가격 출처 <input type="url" th:field="*{plans[__${row.index}__].sourceUrl}" maxlength="500"></label>
+                <label>최종 확인일 <input type="date" th:field="*{plans[__${row.index}__].verifiedAt}"></label>
+                <label>혜택 <textarea th:field="*{plans[__${row.index}__].benefits}" maxlength="1000"></textarea></label>
+                <label><input type="checkbox" th:field="*{plans[__${row.index}__].active}"> 현재 판매 중</label>
+                <button type="button" class="btn btn-secondary" data-remove>이 요금제 제거</button>
+            </fieldset>
+        </div>
+        <button type="button" class="btn btn-secondary" id="add-plan">+ 요금제 추가</button>
+        <h2>검색 가능한 이름과 결제 표기</h2>
+        <p>서비스 이름, 영문 이름, 영수증의 가맹점명, 결제대행사명, 공식 도메인을 등록하세요. 같은 결제 표기를 여러 서비스에 등록하면 후보를 함께 보여줘요.</p>
+        <div id="alias-rows">
+            <fieldset th:each="alias, row : *{aliases}" data-row="aliases" class="admin-repeat-fields">
+                <legend>검색 표기</legend>
+                <input type="hidden" th:field="*{aliases[__${row.index}__].id}">
+                <label>유형 <select th:field="*{aliases[__${row.index}__].type}"><option th:each="type : ${aliasTypes}" th:value="${type}" th:text="${type.label}"></option></select></label>
+                <label>이름 또는 사이트 주소 <input th:field="*{aliases[__${row.index}__].value}" maxlength="250"></label>
+                <button type="button" class="btn btn-secondary" data-remove>이 검색 표기 제거</button>
+            </fieldset>
+        </div>
+        <button type="button" class="btn btn-secondary" id="add-alias">+ 검색 표기 추가</button>
+        <p class="field-help">제거한 항목은 저장할 때 삭제돼요. 빈 항목은 저장하지 않아요.</p>
+        <button class="btn btn-primary" type="submit">저장</button>
+    </form>
+</main>
+<script defer src="/js/catalog-metadata.js"></script>
+</body>
+</html>

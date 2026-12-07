@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: pageHead('해지 방법 제보하기 | 구독 해지 가이드', '직접 해지해 본 구독 서비스의 해지 방법을 글로 알려 주세요. 관리자가 확인한 뒤 가이드로 올려요.', '/submit')}"></head>
-<body>
+<head th:replace="~{fragments/layout :: pageHead('서비스 제보하기 | 구독 안내도', '결제처와 기기에 따라 직접 확인한 구독 해지·환불 방법을 제보해 주세요.', '/submit')}"></head>
+<body class="compact-page compact-form">
 <header th:replace="~{fragments/layout :: siteHeader(true)}"></header>
 
 <main class="wrap">
     <nav th:replace="~{fragments/layout :: breadcrumb(null, '제보하기')}"></nav>
 
-    <h1>해지 방법 제보하기</h1>
-    <p class="lead">직접 해지해 본 방법을 글로 알려 주세요. 관리자가 확인한 뒤 가이드로 올려요.</p>
+    <h1>서비스 제보하기</h1>
+    <p class="lead">직접 확인한 해지·환불 방법을 알려 주세요. 관리자가 검토한 뒤 해당 결제처와 기기의 안내에 반영합니다.</p>
+    <p><a th:href="@{/services/request}">절차를 모르면 서비스 이름만 제보하기 →</a></p>
 
     <!-- 오류가 있으면 입력 칸에 aria-invalid와 오류 문구 id(aria-describedby)를 붙여 화면 낭독기가 함께 읽게 한다 -->
     <form id="submissionForm" th:action="@{/submit}" th:object="${form}" method="post" enctype="multipart/form-data">
@@ -21,16 +22,52 @@
                th:if="${#fields.hasErrors('serviceName')}" th:errors="*{serviceName}">오류</p>
         </div>
 
+        <fieldset class="form-section report-context">
+            <legend>어떤 방법을 제보하나요?</legend>
+            <input type="hidden" name="guideContextRequired" value="true">
+            <div class="report-context-grid">
+                <div class="field">
+                    <label for="guideMode">안내 종류</label>
+                    <select id="guideMode" th:field="*{guideMode}" required
+                            th:attr="aria-invalid=${#fields.hasErrors('guideMode')} ? 'true' : null,aria-describedby=${#fields.hasErrors('guideMode')} ? 'guideMode-error' : null">
+                        <option value="">선택해 주세요</option>
+                        <option th:each="mode : ${guideModes}" th:value="${mode}" th:text="${mode.label}">해지 방법</option>
+                    </select>
+                    <p class="field-error" id="guideMode-error" th:if="${#fields.hasErrors('guideMode')}" th:errors="*{guideMode}"></p>
+                </div>
+                <div class="field">
+                    <label for="paymentRoute">결제한 곳</label>
+                    <select id="paymentRoute" th:field="*{paymentRoute}" required
+                            th:attr="aria-invalid=${#fields.hasErrors('paymentRoute')} ? 'true' : null,aria-describedby=${#fields.hasErrors('paymentRoute')} ? 'paymentRoute-error' : null">
+                        <option value="">선택해 주세요</option>
+                        <option th:each="route : ${paymentRoutes}" th:value="${route}" th:text="${route.guideLabel}">공식 웹사이트</option>
+                    </select>
+                    <p class="field-error" id="paymentRoute-error" th:if="${#fields.hasErrors('paymentRoute')}" th:errors="*{paymentRoute}"></p>
+                </div>
+                <div class="field">
+                    <label for="guideDevice">방법을 진행한 기기</label>
+                    <select id="guideDevice" th:field="*{guideDevice}" required
+                            th:attr="aria-invalid=${#fields.hasErrors('guideDevice')} ? 'true' : null,aria-describedby=${#fields.hasErrors('guideDevice')} ? 'guideDevice-error' : null">
+                        <option value="">선택해 주세요</option>
+                        <option th:each="device : ${guideDevices}" th:value="${device}" th:text="${device.label}">PC 웹</option>
+                    </select>
+                    <p class="field-error" id="guideDevice-error" th:if="${#fields.hasErrors('guideDevice')}" th:errors="*{guideDevice}"></p>
+                </div>
+            </div>
+            <p class="field-help">예를 들어 Google Play에서 결제하고 PC에서 해지했다면, 결제한 곳은 Google Play, 기기는 PC 웹으로 골라 주세요. 방법이 다르면 건별로 제보해 주세요.</p>
+        </fieldset>
+
         <div class="field">
-            <label for="rawText">해지 방법</label>
+            <label for="rawText">단계별 방법</label>
             <!-- 위치 표현은 AI 지시문(StepPrompt)의 위치 표와 같은 말을 쓴다 -->
-            <div class="write-guide" id="writeGuide">
-                <p class="write-guide-title">이렇게 적어 주시면 그림이 정확해져요</p>
+            <p class="field-help" id="aiPictureHelp">AI가 글을 단계로 나누고 메뉴와 버튼 위치를 표시한 안내 그림을 만들어요. 그림은 실제 앱이나 웹사이트 화면과 다를 수 있어요.</p>
+            <details class="more report-example" id="writeGuide">
+                <summary>단계 작성 예시 보기</summary>
                 <ol>
                     <li>누른 순서대로 적어 주세요. 한 줄에 한 번 누른 것이면 더 좋아요.</li>
                     <li>버튼이 화면 어디쯤 있었는지 적어 주세요. (오른쪽 위, 왼쪽 위, 가운데, 아래쪽)</li>
                     <li>메뉴·버튼 이름은 화면에 보인 그대로 적어 주세요.</li>
-                    <li>앱인지 웹사이트인지 알려 주세요.</li>
+                    <li>이름, 전화번호, 이메일, 결제 정보 등 개인정보는 빼 주세요.</li>
                 </ol>
                 <div class="write-examples">
                     <div class="write-example write-example-good">
@@ -42,12 +79,13 @@
                         <p>설정에서 해지하면 돼요.</p>
                     </div>
                 </div>
-                <button type="button" id="fillTemplate" class="btn btn-secondary btn-sm" hidden>예시 넣어 보기</button>
-            </div>
+                <button type="button" id="fillTemplate" class="btn btn-secondary btn-sm" hidden>작성 틀 넣기</button>
+            </details>
             <textarea id="rawText" th:field="*{rawText}" rows="8" maxlength="1000"
-                      placeholder="예: 앱에서 오른쪽 위 프로필 사진을 눌러요. 아래쪽 '계정'을 눌러요. '멤버십 해지'를 누르고 '해지 완료'를 눌러요."
+                      placeholder="예: 1. 오른쪽 위 프로필을 눌러요. 2. ‘구독 관리’에서 이용권을 선택해요. 3. ‘정기 결제 취소’를 누르고 확인해요."
+                      required minlength="10"
                       th:attr="aria-invalid=${#fields.hasErrors('rawText')} ? 'true' : null,
-                               aria-describedby=${#fields.hasErrors('rawText')} ? 'rawText-error rawText-help' : 'rawText-help'"></textarea>
+                               aria-describedby=${#fields.hasErrors('rawText')} ? 'rawText-error rawText-help aiPictureHelp' : 'rawText-help aiPictureHelp'"></textarea>
             <p class="field-error" id="rawText-error"
                th:if="${#fields.hasErrors('rawText')}" th:errors="*{rawText}">오류</p>
             <p class="field-help" id="rawText-help">10자 이상 1000자 이하로 적어 주세요.</p>
@@ -55,14 +93,14 @@
         </div>
 
         <div class="field">
-            <label for="screenshots">해지 화면 캡처 (선택, 최대 5장)</label>
-            <p class="field-help" id="screenshots-help">누른 버튼이 보이는 휴대폰 전체 화면을 해지 순서대로 올려 주세요.
+            <label for="screenshots">화면 캡처 (선택, 최대 5장)</label>
+            <p class="field-help" id="screenshots-help">선택한 기기에서 버튼이 보이는 화면을 진행 순서대로 올려 주세요.
                 PNG, JPEG, WebP 파일을 한 장에 5MB까지 올릴 수 있어요.</p>
             <ul class="screenshot-help">
-                <li>해지와 상관없는 화면과 모니터를 찍은 사진은 빼 주세요.</li>
+                <li>절차와 관련된 화면만 캡처해 주세요.</li>
                 <li>이름, 이메일, 전화번호, 카드 번호는 가려 주세요.</li>
-                <li th:if="${aiAvailable}" th:text="${'AI 미리보기를 사용하면 캡처가 분석을 위해 ' + aiProviderName + '에 전송돼요.'}">
-                    AI 미리보기를 사용하면 캡처가 분석을 위해 Google Gemini에 전송돼요.
+                <li th:if="${aiAvailable}" th:text="${'AI 미리보기를 사용하면 작성한 단계와 첨부한 캡처가 분석을 위해 ' + aiProviderName + '에 전송돼요.'}">
+                    AI 미리보기를 사용하면 작성한 단계와 첨부한 캡처가 분석을 위해 Google Gemini에 전송돼요.
                 </li>
                 <li>사이트에 제출된 캡처는 검토가 끝나거나 30일이 지나면 지워져요.</li>
             </ul>
@@ -75,18 +113,15 @@
             <ol class="screenshot-list" id="selectedScreenshots" hidden aria-label="선택한 캡처"></ol>
         </div>
 
-        <details class="more" th:open="${#fields.hasErrors('channels') or #fields.hasErrors('caution') or #fields.hasErrors('iconFile')}">
+        <details class="more" th:open="${#fields.hasErrors('officialGuideUrl') or #fields.hasErrors('caution') or #fields.hasErrors('iconFile')}">
             <summary>더 알려 주실 수 있나요? (선택)</summary>
 
-            <fieldset class="field">
-                <legend>해지하는 곳</legend>
-                <div class="check-row">
-                    <label th:each="channel : ${T(com.whtngml.subscription_cancel_guide.domain.CancelChannel).values()}">
-                        <input type="checkbox" th:field="*{channels}" th:value="${channel}">
-                        <span th:text="${channel.label}">앱</span>
-                    </label>
-                </div>
-            </fieldset>
+            <div class="field">
+                <label for="officialGuideUrl">공식 안내 주소</label>
+                <input id="officialGuideUrl" type="url" th:field="*{officialGuideUrl}" maxlength="500" placeholder="https://"
+                       th:attr="aria-invalid=${#fields.hasErrors('officialGuideUrl')} ? 'true' : null,aria-describedby=${#fields.hasErrors('officialGuideUrl')} ? 'officialGuideUrl-error' : null">
+                <p class="field-error" id="officialGuideUrl-error" th:if="${#fields.hasErrors('officialGuideUrl')}" th:errors="*{officialGuideUrl}"></p>
+            </div>
 
             <div class="field">
                 <label for="caution">주의할 점</label>
@@ -118,24 +153,26 @@
             <div class="notice" role="alert" th:if="${uploadError != null}" th:text="${uploadError}">업로드 오류</div>
             <div class="notice" role="alert" th:if="${aiError != null}" th:text="${aiError}">AI 오류</div>
 
-            <section id="aiPreview" th:if="${aiSteps != null}">
-                <h2>AI가 이렇게 나눴어요</h2>
-                <p class="muted">AI가 만든 단계라 틀릴 수 있어요. 관리자가 확인한 뒤 공개해요. 마음에 들지 않으면 글을 고치고 다시 미리보기를 누르세요.</p>
+            <section id="aiPreview" class="guide-illustrations" th:if="${aiSteps != null}"
+                     th:attr="data-guide-device=*{guideDevice != null ? guideDevice.name() : 'ANY'}">
+                <h2>단계와 안내 그림 미리보기</h2>
+                <p class="muted">메뉴 이름과 강조 위치가 실제 절차와 맞는지 확인해 주세요. 수정이 필요하면 글을 고치고 다시 미리보기를 할 수 있어요.</p>
                 <ol th:replace="~{fragments/steps :: stepList(${aiSteps}, null)}"></ol>
             </section>
         </div>
 
+        <p class="field-help" th:unless="${aiAvailable}">지금은 AI 미리보기를 쓸 수 없어요. 작성한 단계는 그대로 제보할 수 있어요.</p>
         <div class="btn-row">
             <button id="sendSubmission" class="btn btn-primary" type="submit" th:text="*{aiStepsJson != null} ? '이대로 제출하기' : '제출하기'">제출하기</button>
             <button id="previewSubmission" class="btn btn-secondary" type="submit" th:formaction="@{/submit/preview}"
-                    th:if="${aiAvailable}">AI로 단계 미리보기</button>
+                    th:if="${aiAvailable}">AI 안내 그림 미리보기</button>
         </div>
     </form>
 </main>
 
 <footer th:replace="~{fragments/layout :: siteFooter}"></footer>
 
-<script th:src="@{/js/submit-guide.js}" defer></script>
+<script th:src="@{/js/submit-guide.js(v=29)}" defer></script>
 
 </body>
 </html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('문의하기 | 구독 안내도','서비스 이용 문의나 계정·알림 문의를 남겨 주세요.','/contact')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a><nav><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/faq}">FAQ</a><a th:href="@{/contact}">문의하기</a></nav></header>
+<main class="my-subscriptions-page"><p class="eyebrow">도움말</p><h1>문의하기</h1><p>자주 묻는 내용은 <a th:href="@{/faq}">FAQ</a>에서 먼저 확인할 수 있어요.</p>
+  <section class="add-subscription panel"><form th:action="@{/contact}" th:object="${contactForm}" method="post" class="subscription-entry-form">
+    <label>문의 유형<select th:field="*{category}"><option th:each="category : ${categories}" th:if="${signedIn or category.name() != 'ACCOUNT'}" th:value="${category}" th:text="${category.label}">유형</option></select></label>
+    <p class="field-help wide-field" th:unless="${signedIn}">계정·알림 문의는 로그인 후 접수할 수 있어요. <a th:href="@{/login}">로그인</a></p>
+    <label class="wide-field">답변받을 이메일<input th:field="*{replyEmail}" type="email" maxlength="320" required autocomplete="email"></label>
+    <label class="wide-field">제목<input th:field="*{subject}" maxlength="120" required></label>
+    <label class="wide-field">문의 내용<textarea th:field="*{message}" rows="8" maxlength="5000" required></textarea></label>
+    <p class="field-error" th:each="error : ${#fields.errors('*')}" th:text="${error}" role="alert"></p>
+    <p class="field-help wide-field">문의 내용에 카드 번호, 비밀번호, 인증번호 등 민감한 정보를 적지 마세요.</p>
+    <button class="primary-link submit-entry" type="submit">문의 접수</button>
+  </form></section>
+</main><footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body></html>

@@ -7,10 +7,9 @@
         return;
     }
 
-    var TEMPLATE = "앱 / 웹:\n"
-        + "1. (어디쯤) '(버튼 이름)'을 눌러요.\n"
+    const template = "1. (어디쯤) '(버튼 이름)'을 눌러요.\n"
         + "2. (어디쯤) '(버튼 이름)'을 눌러요.\n"
-        + "3. '(해지 버튼 이름)'을 누르고 확인해요.";
+        + "3. '(버튼 이름)'을 누르고 결과를 확인해요.";
 
     function updateCount() {
         if (count) {
@@ -23,7 +22,7 @@
         button.addEventListener('click', function () {
             // 이미 쓴 글을 지우지 않게 비어 있을 때만 채운다
             if (text.value.trim() === '') {
-                text.value = TEMPLATE;
+                text.value = template;
                 text.dispatchEvent(new Event('input'));
             }
             text.focus();
@@ -97,8 +96,9 @@
         });
     }
 
+    const previewInputs = new Set(['serviceName', 'rawText', 'guideMode', 'paymentRoute', 'guideDevice']);
     form.addEventListener('input', event => {
-        if (event.target.id === 'serviceName' || event.target.id === 'rawText') clearPreview();
+        if (previewInputs.has(event.target.id)) clearPreview();
     });
     screenshots.addEventListener('change', clearPreview);
     try {
@@ -111,7 +111,7 @@
     if (!previewButton || !window.fetch || !window.AbortController) return;
 
     function updateFieldErrors(page) {
-        for (const field of form.querySelectorAll('input[id], textarea[id]')) {
+        for (const field of form.querySelectorAll('input[id], textarea[id], select[id]')) {
             const updated = page.getElementById(field.id);
             if (!updated) continue;
             const description = updated.getAttribute('aria-describedby');
@@ -133,7 +133,7 @@
         const request = new AbortController();
         pending = request;
         previewButton.disabled = true;
-        previewStatus.textContent = 'AI가 해지 단계를 만들고 있어요.';
+        previewStatus.textContent = 'AI가 글에서 단계와 버튼 위치를 정리하고 있어요.';
         const body = new FormData(form);
         const headers = { 'X-Submission-Preview': 'true' };
         const csrf = body.get('_csrf');

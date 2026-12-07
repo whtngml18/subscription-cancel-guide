@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <body>
 <!--
-  해지 단계 목록: 번호 동그라미를 세로선으로 잇고, 단계마다 작은 휴대폰 그림으로 누를 곳을 보여 준다.
+  해지 단계 목록: 번호 동그라미를 세로선으로 잇고, 단계마다 예시 화면 그림으로 누를 곳을 보여 준다.
   - stepList(steps, color): steps는 GuideStep 또는 GuideStepForm 목록, color는 서비스 브랜드 색(#RRGGBB, 없으면 null)
   - miniPhone(step, color): 작은 휴대폰 그림 하나. 화면 제목 + 메뉴 5줄(step.phoneRows), 누를 줄만 강조
     (관리자 단계 표·단계 폼 미리보기도 함께 쓴다)
@@ -21,10 +21,11 @@
     </li>
 </ol>
 
-<!-- 실제 앱 화면처럼 보이지 않도록 단순한 목록으로만 그린다. 회색 줄은 이름을 모르는 메뉴 -->
+<!-- 실제 앱 화면이 아니라 경로를 설명하는 예시 그림이다. 회색 줄은 이름을 모르는 메뉴 -->
 <div th:fragment="miniPhone(step, color)" class="mini-phone" role="img"
-     th:attr="aria-label=${step.screenName ?: ''} + ' 화면에서 ' + ${step.targetLabel ?: ''} + '을(를) 누르세요'"
+     th:attr="aria-label='안내용 예시 화면. ' + ${step.screenName ?: ''} + ' 화면에서 ' + ${step.targetLabel ?: ''} + '을(를) 누르세요'"
      th:style="${#strings.isEmpty(color)} ? null : '--brand: ' + ${color}">
+    <span class="phone-example-label" aria-hidden="true">안내용 예시 · 실제 화면과 다를 수 있어요</span>
     <span class="phone-title" aria-hidden="true" th:text="${step.screenName}">화면</span>
     <ul class="phone-rows" aria-hidden="true">
         <li th:each="row : ${step.phoneRows}"
