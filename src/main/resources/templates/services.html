@@ -4,8 +4,8 @@
 <body class="catalog-page service-directory">
 <header class="catalog-header"><a class="catalog-brand" th:href="@{/}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
   <nav aria-label="주요 메뉴"><a class="active" th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a th:href="@{/login}">로그인</a></nav></header>
-<div class="catalog-shell"><aside class="catalog-sidebar" aria-label="서비스 카테고리"><h2>카테고리</h2><a class="category-link" th:classappend="${query.category().isEmpty()} ? ' selected'" th:href="@{/services(sort=${query.sort()})}"><span class="material-symbols-rounded category-icon" aria-hidden="true">apps</span><span>전체</span></a>
-  <a class="category-link" th:each="category : ${categories}" th:classappend="${query.category() == category.slug} ? ' selected'" th:href="@{/services(category=${category.slug},sort=${query.sort()})}"><span class="material-symbols-rounded category-icon" aria-hidden="true" th:text="${category.iconName()}">category</span><span th:text="${category.name}">카테고리</span></a>
+<div class="catalog-shell"><aside class="catalog-sidebar" aria-label="서비스 카테고리"><h2>카테고리</h2><a class="category-link" th:classappend="${query.category().isEmpty()} ? ' selected'" th:href="@{/services(sort=${query.sort()})}"><span>전체</span><span class="category-chevron" aria-hidden="true">›</span></a>
+  <a class="category-link" th:each="category : ${categories}" th:classappend="${query.category() == category.slug} ? ' selected'" th:href="@{/services(category=${category.slug},sort=${query.sort()})}"><span th:text="${category.name}">카테고리</span><span class="category-chevron" aria-hidden="true">›</span></a>
   <a class="category-request" th:href="@{/services/report}">서비스 제보하기 <span aria-hidden="true">↗</span></a></aside>
   <main class="catalog-main"><div class="catalog-title"><h1>서비스 찾기</h1><p>결제처별 해지·환불 방법을 확인하세요.</p></div>
     <form id="catalog-search" th:action="@{/services}" method="get" role="search">
