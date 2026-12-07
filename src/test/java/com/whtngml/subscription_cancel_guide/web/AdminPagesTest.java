@@ -65,6 +65,12 @@ class AdminPagesTest {
     }
 
     @Test
+    void demoDataOnlyExistsInLocalTestProfile() {
+        // 시연용 데이터(LocalDemoData)는 local-test 프로필에서만 만들어진다
+        org.junit.jupiter.api.Assertions.assertTrue(subscriptionRepository.findBySlug("youtube-premium").isEmpty());
+    }
+
+    @Test
     void anonymousAdminGoesToAdminLogin() throws Exception {
         for (String path : new String[]{"/admin", "/admin/guides"}) {
             mvc.perform(get(path)).andExpect(status().is3xxRedirection())
