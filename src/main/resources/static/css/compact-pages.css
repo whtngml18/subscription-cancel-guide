@@ -6,7 +6,7 @@
   --compact-line: #e8e1ee;
   --compact-soft: #f6f2f9;
   --compact-mint: #d9fff4;
-  --compact-header: 1120px;
+  --compact-header: var(--page-wide);
   --compact-body: 840px;
   --compact-gutter: clamp(16px, 3vw, 32px);
   --compact-content: min(var(--compact-body), 100% - var(--compact-gutter) * 2);
@@ -22,9 +22,9 @@
   --text: #29212f;
 }
 
-.compact-wide { --compact-body: 1120px; }
-.compact-guide { --compact-body: 1080px; --compact-header: 1080px; }
-.compact-form { --compact-body: 760px; }
+.compact-wide { --compact-body: var(--page-wide); }
+.compact-guide { --compact-body: var(--page-wide); }
+.compact-form { --compact-body: var(--page-narrow); }
 .compact-status { --compact-body: 550px; }
 
 .compact-page > main:is(.wrap, .wrap-wide, .info-page-main, .guide-detail-wrap, .my-subscriptions-page, .my-dashboard-wrap, .demo-wrap) {
@@ -422,3 +422,30 @@
   .report-context-grid { grid-template-columns: 1fr; gap: 8px; }
   .guide-illustrations[data-guide-device] .steps .mini-phone { aspect-ratio: auto; }
 }
+
+/* ---------- 글자 크기 기준 (이슈 #57, design.md 3.2) ----------
+   역할: 제목 --text-title · 섹션 --text-section · 카드/단계 제목 --text-card · 본문 --text-body · 보조 --text-sub · 라벨 --text-label
+   흐름 A(서비스 찾기·상세·계산기)부터 적용한다. 서비스 찾기는 이미 기준과 같다. */
+
+/* 상세 */
+.guide-detail-page .guide-step-record h3,
+.guide-detail-page .step-body h3,
+.guide-detail-page .steps .phone-title { font-size: var(--text-card); }
+.guide-detail-page .step-body p { font-size: var(--text-body); }
+.guide-detail-page .guide-notice-stack h3,
+.guide-detail-page .guide-notice-stack p { font-size: var(--text-body); }
+.guide-detail-page .guide-feedback-box p,
+.guide-detail-page :is(.guide-source-line, .route-group-label, .guide-plan-summary small),
+.guide-detail-page .guide-source-footer,
+.guide-detail-page .guide-source-footer * { font-size: var(--text-label); }
+.guide-detail-page .guide-feedback-box .btn { font-size: var(--text-sub); }
+
+/* 계산기 */
+.calculator-screen .calc-title h1 { font-size: var(--text-title); }
+.calculator-screen :is(.calc-find, .calc-results) h2 { font-size: var(--text-section); }
+.calculator-screen .calc-total-card small,
+.calculator-screen .calc-run-button span { font-size: var(--text-card); }
+.calculator-screen .calc-budget-card label { font-size: var(--text-body); }
+.calculator-screen .calc-budget-card small,
+.calculator-screen .calc-budget-card p,
+.calculator-screen .calc-budget-card p span { font-size: var(--text-label); }
