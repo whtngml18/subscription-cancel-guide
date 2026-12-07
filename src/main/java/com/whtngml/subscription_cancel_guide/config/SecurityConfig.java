@@ -45,7 +45,11 @@ public class SecurityConfig {
                         .permitAll()
                 )
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
+                // 로그인 안 한 사용자를 보낼 곳: 관리자 화면은 관리자 로그인, 내 구독은 사용자 로그인
                 .exceptionHandling(exceptions -> exceptions
+                        .defaultAuthenticationEntryPointFor(
+                                new LoginUrlAuthenticationEntryPoint("/admin/login"),
+                                PathPatternRequestMatcher.withDefaults().matcher("/admin/**"))
                         .defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/login"),
                                 PathPatternRequestMatcher.withDefaults().matcher("/my/**"))

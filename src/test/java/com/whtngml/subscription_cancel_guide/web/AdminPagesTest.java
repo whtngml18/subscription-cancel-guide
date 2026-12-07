@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // 관리자 화면 새 디자인
@@ -61,6 +62,16 @@ class AdminPagesTest {
         mvc.perform(get("/admin/login")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("login-box")))
                 .andExpect(content().string(not(containsString("bootstrap"))));
+    }
+
+    @Test
+    void anonymousAdminGoesToAdminLogin() throws Exception {
+        for (String path : new String[]{"/admin", "/admin/guides"}) {
+            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/admin/login"));
+        }
+        mvc.perform(get("/my/subscriptions")).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login"));
     }
 
     @Test
