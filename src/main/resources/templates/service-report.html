@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: noindexHead('서비스 추가 요청 | 구독 안내도')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header">
+  <a class="catalog-brand" th:href="@{/}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴">
+    <a th:href="@{/services}">서비스 찾기</a>
+    <a th:href="@{/my/subscriptions}">내 구독</a>
+    <a th:href="@{/calculator}">구독료 계산</a>
+  </nav>
+</header>
+<main class="my-subscriptions-page">
+  <section th:if="${reportReceived}">
+    <h1>서비스 제보가 접수됐어요</h1>
+    <p class="lead">관리자가 서비스 정보를 확인한 뒤 목록에 추가할 수 있는지 검토합니다.</p>
+    <a class="btn btn-primary" th:href="@{/services}">서비스 찾기로 돌아가기</a>
+  </section>
+  <div th:unless="${reportReceived}">
+    <h1>서비스 추가 요청</h1>
+    <p class="lead">찾는 서비스가 목록에 없다면 이름을 알려 주세요. 직접 해 본 절차가 있다면 <a th:href="@{/services/report}">방법과 함께 제보</a>할 수 있어요.</p>
+    <section class="add-subscription panel" aria-label="서비스 제보 양식">
+      <form class="subscription-entry-form" th:action="@{/services/request}" th:object="${serviceReportForm}" method="post">
+        <label class="wide-field">서비스 이름
+          <input th:field="*{serviceName}" placeholder="예: 서비스 이름" maxlength="100" required
+                 th:attr="aria-invalid=${#fields.hasErrors('serviceName')},aria-describedby=${#fields.hasErrors('serviceName') ? 'report-name-error' : null}">
+        </label>
+        <p class="form-feedback wide-field" id="report-name-error" role="alert" th:if="${#fields.hasErrors('serviceName')}" th:errors="*{serviceName}"></p>
+
+        <label class="wide-field"><span>공식 사이트 주소 <small class="muted">선택</small></span>
+          <input th:field="*{officialUrl}" type="url" placeholder="https://example.com" maxlength="500"
+                 th:attr="aria-invalid=${#fields.hasErrors('officialUrl')},aria-describedby=${#fields.hasErrors('officialUrl') ? 'report-url-error' : null}">
+        </label>
+        <p class="form-feedback wide-field" id="report-url-error" role="alert" th:if="${#fields.hasErrors('officialUrl')}" th:errors="*{officialUrl}"></p>
+
+        <label class="wide-field"><span>추가 설명 <small class="muted">선택</small></span>
+          <textarea th:field="*{details}" rows="4" maxlength="2000" placeholder="어떤 서비스인지 알아볼 수 있는 정보를 적어 주세요."
+                    th:attr="aria-invalid=${#fields.hasErrors('details')},aria-describedby=${#fields.hasErrors('details') ? 'report-details-error' : null}"></textarea>
+        </label>
+        <p class="form-feedback wide-field" id="report-details-error" role="alert" th:if="${#fields.hasErrors('details')}" th:errors="*{details}"></p>
+
+        <label class="wide-field">답변받을 이메일
+          <input th:field="*{replyEmail}" type="email" autocomplete="email" maxlength="320" required
+                 th:attr="aria-invalid=${#fields.hasErrors('replyEmail')},aria-describedby=${#fields.hasErrors('replyEmail') ? 'report-email-error' : null}">
+        </label>
+        <p class="form-feedback wide-field" id="report-email-error" role="alert" th:if="${#fields.hasErrors('replyEmail')}" th:errors="*{replyEmail}"></p>
+        <button class="btn btn-primary submit-entry" type="submit">제보 보내기</button>
+      </form>
+    </section>
+    <a class="login-back" th:href="@{/services}">← 서비스 찾기로 돌아가기</a>
+  </div>
+</main>
+<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('내 정보 | 구독 안내도','로그인 계정과 내 구독 관리 설정을 확인하세요.','/my/account')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header">
+  <a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/my/settings}">알림 설정</a><a class="active" th:href="@{/my/account}">내 정보</a></nav>
+</header>
+<main class="my-subscriptions-page account-page">
+  <p class="eyebrow">ACCOUNT</p><h1>내 정보</h1><p class="settings-intro">로그인에 사용한 계정 정보를 확인하고 구독·알림 설정으로 이동할 수 있어요.</p>
+  <section class="account-details panel" aria-label="로그인 계정 정보">
+    <div class="account-detail-row"><span>이름</span><strong th:text="${account.displayName}">사용자 이름</strong></div>
+    <div class="account-detail-row"><span>로그인 방법</span><strong th:text="${providerLabel}">Google</strong></div>
+    <div class="account-detail-row"><span>계정 이메일</span><strong th:if="${account.email != null and !account.email.isBlank()}" th:text="${account.email}">user@example.com</strong><strong class="muted" th:if="${account.email == null or account.email.isBlank()}">로그인 계정에서 이메일을 제공하지 않았어요.</strong></div>
+    <div class="account-detail-row"><span>가입일</span><strong th:text="${#temporals.format(joinedDate, 'yyyy.MM.dd')}">2026.12.02</strong></div>
+  </section>
+  <p class="account-privacy-note">계정은 로그인 제공자와 제공자 고유 ID로 구분합니다. 이메일 알림 수신 주소는 <a th:href="@{/my/settings}">알림 설정</a>에서 별도로 관리하며, 로그인 이메일과 달라도 됩니다. 이름과 이메일 변경은 Google 또는 카카오 계정에서 진행해 주세요.</p>
+  <section class="account-actions" aria-label="계정 메뉴">
+    <a th:href="@{/my/subscriptions}"><span><strong>내 구독</strong><small>등록한 구독과 결제 예정일을 관리합니다.</small></span><b aria-hidden="true">→</b></a>
+    <a th:href="@{/my/settings}"><span><strong>알림 설정</strong><small>수신 이메일, 결제 알림과 AI 비교 동의를 설정합니다.</small></span><b aria-hidden="true">→</b></a>
+  </section>
+  <a class="login-back" th:href="@{/services}">서비스 찾기로 돌아가기</a>
+  <form class="account-logout" th:action="@{/logout}" method="post"><button type="submit">로그아웃</button></form>
+</main>
+</body>
+</html>

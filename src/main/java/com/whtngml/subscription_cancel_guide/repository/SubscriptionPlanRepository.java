@@ -8,5 +8,7 @@ public interface SubscriptionPlanRepository extends JpaRepository<SubscriptionPl
     List<SubscriptionPlan> findAllBySubscription_IdOrderById(Long subscriptionId);
     void deleteAllBySubscription_Id(Long subscriptionId);
     List<SubscriptionPlan> findAllByActiveTrue();
+ @org.springframework.data.jpa.repository.EntityGraph(attributePaths = "subscription")
+ List<SubscriptionPlan> findAllByActiveTrueOrderBySubscription_NameAscNameAsc();
 }
 

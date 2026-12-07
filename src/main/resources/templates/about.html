@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('서비스 소개 | 구독 안내도','구독 안내도가 해지·환불 경로와 결제 관리를 돕는 방법을 소개합니다.','/about')}"></head>
+<body class="compact-page catalog-page info-page">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a><nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/calculator}">구독료 계산</a><a class="active" th:href="@{/about}">서비스 소개</a><a th:href="@{/faq}">FAQ</a><a th:href="@{/login}">로그인</a><a th:href="@{/my/subscriptions}">내 구독</a></nav></header>
+<main class="info-page-main"><p class="eyebrow">ABOUT SUBSCRIPTION ATLAS</p><h1>구독을 정리할 때 필요한 정보를<br>한곳에서 찾도록 돕습니다.</h1><p class="info-lead">서비스마다 달라지는 해지 경로와 환불 기준을 공식 안내 중심으로 모으고, 사용자가 자기 구독 비용과 결제일도 직접 관리할 수 있게 합니다.</p>
+  <section class="info-steps"><article><span>01</span><div><h2>서비스나 결제 사이트를 검색</h2><p>서비스 이름뿐 아니라 영수증이나 결제 내역에 표시된 도메인으로도 관련 안내를 찾습니다. 주소를 직접 열어 확인하지는 않습니다.</p></div></article><article><span>02</span><div><h2>결제 경로에 맞는 방법 확인</h2><p>웹사이트, Apple App Store, Google Play 등 결제한 경로별로 해지와 환불 절차를 나누고 공식 안내 페이지를 연결합니다.</p></div></article><article><span>03</span><div><h2>필요하면 내 구독에 등록</h2><p>로그인 없이 공개 안내와 계산기를 이용할 수 있습니다. 구독 저장, 결제 알림과 동의 기반 요금제 비교는 로그인 후 사용할 수 있습니다.</p></div></article></section>
+  <p class="info-disclaimer">서비스 안내는 변경될 수 있으니 화면에 표시된 확인일과 공식 페이지를 함께 확인해 주세요. 구독 해지나 환불을 대신 처리하지는 않습니다.</p>
+  <a class="primary-link" th:href="@{/services}">서비스 찾아보기</a>
+</main><footer class="landing-footer"><a th:href="@{/}">처음으로</a><a th:href="@{/faq}">자주 묻는 질문</a><a th:href="@{/submit}">정보 제보</a></footer>
+</body></html>

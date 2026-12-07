@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('알림 설정 | 구독 안내도','결제일 알림 채널과 수신 시점을 설정하세요.','/my/settings')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a><nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/my/account}">내 정보</a><span th:text="${account.displayName}">계정</span></nav></header>
+<main class="my-subscriptions-page alert-settings-page">
+  <p class="eyebrow">내 정보</p><h1>결제 알림 설정</h1><p class="settings-intro">알림을 받을 채널과 시점을 정하세요. 서비스별 알림도 내 구독에서 따로 켜야 합니다.</p>
+  <p class="form-feedback success-feedback" th:if="${param.saved}">알림 설정을 저장했어요.</p>
+  <p class="form-feedback success-feedback" th:if="${param.testEmail != null and param.testEmail[0] == 'sent'}" role="status">테스트 메일을 보냈어요. 받은편지함과 스팸함을 확인해 주세요.</p>
+  <p class="form-feedback" th:if="${param.testEmail != null and param.testEmail[0] == 'not-enabled'}" role="alert">먼저 이메일 알림을 켜고 수신 동의와 주소를 저장해 주세요.</p>
+  <p class="form-feedback" th:if="${param.testEmail != null and param.testEmail[0] == 'not-ready'}" role="alert">메일 서버 설정이 준비되지 않아 테스트 메일을 보내지 못했어요.</p>
+  <p class="form-feedback" th:if="${param.testEmail != null and param.testEmail[0] == 'failed'}" role="alert">테스트 메일 발송에 실패했어요. SMTP 설정과 발신 주소를 확인해 주세요.</p>
+  <section class="add-subscription panel">
+    <h2>이메일 알림</h2><p>구독 결제일 전에 이메일로 알려드려요. 기본 수신 여부는 꺼져 있어요.</p>
+    <p class="email-setup-warning" th:if="${!emailDeliveryReady}">이메일 발송 서버 설정이 아직 준비되지 않아 지금은 실제 이메일이 전송되지 않습니다.</p>
+    <form th:action="@{/my/settings/alerts}" th:object="${alertForm}" method="post" class="subscription-entry-form alert-form">
+      <label class="alert-toggle"><input th:field="*{emailEnabled}" type="checkbox"> 이메일 알림 받기</label>
+      <label class="wide-field">받을 이메일 주소<input th:field="*{emailAddress}" type="email" maxlength="320" placeholder="name@example.com"></label>
+      <label class="wide-field">알림 시점<select th:field="*{reminderDays}"><option value="1">결제 1일 전</option><option value="3">결제 3일 전</option><option value="7">결제 7일 전</option></select></label>
+      <label class="alert-toggle wide-field"><input th:field="*{emailConsent}" type="checkbox"> 결제일 알림을 이 이메일 주소로 받는 데 동의합니다.</label>
+      <p class="field-error" th:each="error : ${#fields.errors('emailAddress')}" th:text="${error}"></p>
+      <p class="field-error" th:each="error : ${#fields.errors('emailConsent')}" th:text="${error}"></p>
+      <p class="form-feedback" th:if="${saveError}" th:text="${saveError}" role="alert"></p>
+      <button class="primary-link submit-entry" type="submit">설정 저장</button>
+    </form>
+    <form th:action="@{/my/settings/test-email}" method="post" class="test-email-form">
+      <button class="secondary-link" type="submit" th:disabled="${!emailDeliveryReady or !alertForm.emailEnabled or !alertForm.emailConsent or alertForm.emailAddress == null or #strings.isEmpty(alertForm.emailAddress)}">저장한 주소로 테스트 메일 보내기</button>
+      <p class="field-help">저장된 수신 동의와 이메일 주소를 확인한 뒤 테스트 메일을 한 통 보냅니다.</p>
+    </form>
+  </section>
+  <section class="add-subscription panel ai-consent-panel">
+    <p class="eyebrow">AI PLAN ADVICE</p><h2>AI 요금제 비교</h2>
+    <p>선택한 구독의 월 이용 횟수와 확인된 요금제 가격·혜택을 비교해 현재 요금제 유지 또는 다른 요금제를 살펴볼 이유를 설명합니다. 이용 기록이 부족하면 추천하지 않습니다.</p>
+    <p class="ai-data-note">월 이용 횟수만으로 실제 사용한 기능이나 필요한 혜택은 알 수 없어요. AI 결과는 참고 의견이며, 요금제 변경을 자동으로 진행하지 않습니다.</p>
+    <p class="email-setup-warning" th:if="${!aiAdviceAvailable}">AI 연결 설정이 없어 현재 추천 요청은 처리되지 않습니다. 설정이 완료되면 이 기능을 사용할 수 있어요.</p>
+    <form th:action="@{/my/settings/alerts}" th:object="${alertForm}" method="post" class="subscription-entry-form alert-form">
+      <label class="alert-toggle"><input th:field="*{aiPlanAdviceEnabled}" type="checkbox"> AI 요금제 비교 사용</label>
+      <label class="alert-toggle wide-field"><input th:field="*{aiPlanAdviceConsent}" type="checkbox"> 비교 버튼을 눌렀을 때 아래 정보가 설정된 AI 제공자에게 전송되는 데 동의합니다.</label>
+      <p class="ai-data-note wide-field"><strong>전송 정보:</strong> 서비스명, 현재 요금제명과 월 환산 금액, 월 이용 횟수, 확인된 대안 요금제의 가격·현재 대비 월 차액·혜택·확인일입니다. 1회 비용은 계산하거나 전송하지 않습니다. 계정 식별 정보, 이메일, 다음 결제일, 결제처는 전송하지 않습니다. 응답을 만들 때만 전송하며, 추천은 저장하지 않습니다.</p>
+      <p class="field-error" th:each="error : ${#fields.errors('aiPlanAdviceConsent')}" th:text="${error}"></p>
+      <button class="primary-link submit-entry" type="submit">AI 설정 저장</button>
+    </form>
+  </section>
+  <section class="notice-box"><h2>앱 알림</h2><p>앱에서 확인하는 알림은 각 구독의 ‘앱 알림’ 스위치로 설정할 수 있어요. 브라우저 푸시 알림은 아직 연결되지 않았습니다.</p><a th:href="@{/my/subscriptions}">구독별 알림 설정 →</a></section>
+  <section class="notice-box kakao-notice"><h2>카카오톡 알림</h2><p>카카오톡 채널과 발송 사업자 연동을 마친 뒤 제공할 예정입니다. 현재는 이메일과 앱 내 알림을 설정할 수 있어요.</p></section>
+  <section class="delivery-history"><div class="section-heading"><div><h2>최근 알림 기록</h2><p>중복 알림은 결제일과 채널 기준으로 막습니다.</p></div></div>
+    <div class="delivery-list" th:if="${!deliveries.isEmpty()}"><article th:each="delivery : ${deliveries}" class="delivery-row"><div><strong th:text="${delivery.userSubscription.serviceName}">서비스</strong><p th:text="${delivery.message}">결제 예정</p></div><span th:text="${delivery.channel.name() == 'EMAIL' ? '이메일' : '앱 알림'}">채널</span><span class="delivery-state" th:text="${delivery.status.name() == 'SENT' ? '발송 완료' : (delivery.status.name() == 'FAILED' ? (delivery.attemptCount < 3 ? '발송 실패 · 재시도 예정' : '발송 실패 · 재시도 종료') : '발송 대기')}">상태</span></article></div>
+    <p class="my-empty" th:if="${deliveries.isEmpty()}">아직 생성된 알림이 없어요.</p>
+  </section>
+  <a class="login-back" th:href="@{/my/subscriptions}">내 구독으로 돌아가기</a>
+</main>
+</body>
+</html>

@@ -25,6 +25,19 @@ public class Submission {
     @Column(nullable = false, length = 1000)
     private String rawText;
 
+    // 예전 제보에는 결제 경로와 기기 정보가 없을 수 있다.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private GuideMode guideMode;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private PaymentRoute paymentRoute;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 12)
+    private GuideDevice guideDevice;
+    @Column(length = 500)
+    private String officialGuideUrl;
+
     // AI가 나눈 단계 JSON (AI를 안 썼거나 실패했으면 null)
     @Column(length = 5000)
     private String aiStepsJson;
@@ -65,6 +78,17 @@ public class Submission {
         this.icon = icon;
         this.status = SubmissionStatus.PENDING;
         this.createdAt = LocalDateTime.now();
+    }
+
+    public void recordGuideContext(GuideMode mode, PaymentRoute route, GuideDevice device, String officialUrl) {
+        this.guideMode = mode;
+        this.paymentRoute = route;
+        this.guideDevice = device;
+        this.officialGuideUrl = officialUrl == null || officialUrl.isBlank() ? null : officialUrl.strip();
+    }
+
+    public boolean hasGuideContext() {
+        return guideMode != null && paymentRoute != null && guideDevice != null;
     }
 
     // 해지하는 곳이나 주의할 점을 알려 줬는지 (승인 화면의 "가져오기" 체크박스 표시 여부)

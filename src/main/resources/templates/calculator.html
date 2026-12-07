@@ -1,0 +1,69 @@
+﻿<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('내 구독 계산기 | 구독 안내도','서비스와 요금제를 골라 월·연간 구독료를 계산하세요.','/calculator')}"></head>
+<body class="catalog-page calculator-screen">
+<header class="catalog-header">
+  <a class="catalog-brand" th:href="@{/services}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a class="catalog-nav-box" th:href="@{/login}">로그인</a></nav>
+</header>
+<main class="calculator-page-main">
+  <header class="catalog-title calc-title">
+    <div><h1>내 구독 계산기</h1><p>지금 쓰는 구독과 추가할 구독을 골라, 매달 얼마가 드는지 확인하세요.</p></div>
+    <span class="calc-free-badge">로그인 없이 계산</span>
+  </header>
+  <div class="calc-layout">
+    <section class="calc-picker" aria-labelledby="calc-picker-title">
+      <div class="calc-find">
+        <h2 id="calc-picker-title">서비스 추가</h2>
+        <div class="calc-search">
+          <span class="material-symbols-rounded" aria-hidden="true">search</span>
+          <label class="sr-only" for="plan-search">서비스 검색</label>
+          <input id="plan-search" type="search" placeholder="서비스 검색 (예: 넷플릭스, 티빙)" autocomplete="off">
+          <button id="clear-plan-search" type="button" aria-label="검색어 지우기" hidden>×</button>
+        </div>
+        <div class="calc-service-results" id="service-search-results" aria-live="polite" hidden>
+          <article class="calc-service-result" th:each="service : ${serviceOptions}"
+                   th:attr="data-service-id=${service.serviceId()},data-search=${service.serviceName()}" hidden>
+            <span th:replace="~{fragments/service-logo :: mark(${service.serviceName()},${service.iconId()},'calc-service-logo',null)}"></span>
+            <strong class="calc-service-name" th:text="${service.serviceName()}">서비스 이름</strong>
+            <template class="calc-plan-options" th:each="plan : ${service.plans()}">
+              <option th:value="${plan.id()}" th:attr="data-monthly=${plan.monthlyKrw()},data-currency=${plan.currency()},data-amount=${plan.amount()},data-period=${plan.period()}" th:text="${plan.name()}">요금제</option>
+            </template>
+            <button class="calc-add-plan" type="button" th:aria-label="|${service.serviceName()} 추가|">＋ 추가</button>
+          </article>
+          <p class="calc-search-empty" id="calc-search-empty" hidden>검색 결과가 없어요. 서비스 이름을 다시 확인해 주세요.</p>
+        </div>
+      </div>
+      <section class="calc-selected" aria-labelledby="calc-selected-title">
+        <header><h3 id="calc-selected-title">선택한 구독 <small id="selected-count">0개</small></h3><span th:text="${previewPrices ? '요금은 예시' : '등록된 요금 기준'}">요금은 예시</span></header>
+        <p class="calc-selected-empty" id="selected-empty">검색해서 구독을 추가해 보세요.</p>
+        <div id="selected-plans" class="calc-selected-list"></div>
+      </section>
+    </section>
+    <aside class="calc-side">
+      <section class="calc-total-card">
+        <span>월 환산 합계</span><strong aria-live="polite"><span id="calc-month">0</span><small>원</small></strong>
+        <p id="calc-total-caption">선택한 구독 0개 · 연간 요금은 월로 환산</p>
+        <p id="calc-warning" class="calc-warning" hidden>원화 월 환산액이 확인되지 않은 요금제는 합계에서 제외했어요.</p>
+      </section>
+      <section class="calc-budget-card">
+        <label for="calc-budget">월 예산 한도 <small>선택</small></label>
+        <div class="calc-budget-input"><input id="calc-budget" type="number" min="1" step="1" inputmode="numeric" placeholder="예: 40000"><span>원</span></div>
+        <div class="budget-track" aria-hidden="true"><span id="budget-meter"></span></div>
+        <p><span id="budget-result">예산을 입력하면 사용 비율을 확인할 수 있어요.</span><strong id="budget-remaining"></strong></p>
+      </section>
+      <button class="calc-run-button" id="calc-run" type="button" aria-controls="calc-results" aria-expanded="false" disabled>계산하기 <span aria-hidden="true">→</span></button>
+    </aside>
+  </div>
+  <section id="calc-results" class="calc-results" aria-labelledby="calc-results-title" hidden>
+    <h2 id="calc-results-title" tabindex="-1">계산 결과</h2>
+    <div class="calc-result-grid">
+      <article><span>월평균</span><strong id="result-month">0원</strong><small>연간 예상 비용 ÷ 12</small></article>
+      <article><span>연간</span><strong id="result-year">0원</strong><small>선택한 요금제의 1년 비용</small></article>
+      <article><span>하루 평균</span><strong id="result-day">0원</strong><small>연간 예상 비용 ÷ 365일</small></article>
+    </div>
+    <div class="calc-save-action"><a class="calc-save-link" id="calc-save" href="#" hidden>선택한 구독을 내 구독에 저장 ↗</a></div>
+  </section>
+</main>
+<script defer th:src="@{/js/calculator.js(v=26)}"></script>
+</body></html>

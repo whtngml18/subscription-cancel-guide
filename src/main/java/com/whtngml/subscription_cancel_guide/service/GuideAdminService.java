@@ -35,6 +35,7 @@ public class GuideAdminService {
     private final SubmissionRepository submissionRepository;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final ServiceSearchAliasRepository serviceSearchAliasRepository;
+    private final com.whtngml.subscription_cancel_guide.repository.PaymentGuideRepository paymentGuideRepository;
 
     // ---------- 서비스 ----------
 
@@ -96,6 +97,7 @@ public class GuideAdminService {
         Subscription subscription = getSubscription(id);
         subscriptionPlanRepository.deleteAllBySubscription_Id(id);
         serviceSearchAliasRepository.deleteAllBySubscription_Id(id);
+        paymentGuideRepository.deleteAllBySubscription_Id(id);
         guideStepRepository.deleteAllBySubscription(subscription);
         feedbackRepository.deleteAllBySubscription(subscription);
         submissionRepository.findAllBySubscriptionOrderByCreatedAtDesc(subscription)

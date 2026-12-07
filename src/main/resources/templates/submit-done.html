@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: noindexHead('제보 완료 | 구독 해지 가이드')}"></head>
-<body>
+<body class="compact-page compact-status">
 <header th:replace="~{fragments/layout :: siteHeader(true)}"></header>
 
 <main class="wrap">
     <h1>제보해 주셔서 고마워요!</h1>
-    <p class="lead">관리자가 내용을 확인한 뒤 해지 가이드로 올릴게요.</p>
+    <p class="lead">관리자가 제보 내용을 확인한 뒤 결제처와 기기에 맞는 해지·환불 안내에 반영할 수 있어요.</p>
     <div class="btn-row">
         <a class="btn btn-primary" th:href="@{/}">홈으로</a>
-        <a class="btn btn-secondary" th:href="@{/submit}">다른 서비스 제보</a>
+        <a class="btn btn-secondary" th:href="@{/services/report}">다른 방법 제보</a>
     </div>
 </main>
 

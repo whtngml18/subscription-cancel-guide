@@ -65,20 +65,39 @@ class PublicPagesTest {
     }
 
     @Test
-    void homeListsAllServicesWithStepCount() throws Exception {
-        mvc.perform(get("/")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("넷플릭스")))
-                .andExpect(content().string(containsString("멜론")))
-                .andExpect(content().string(containsString("3단계")))
-                .andExpect(content().string(containsString("단계 준비 중")))   // 티빙
-                .andExpect(content().string(containsString("찾는 서비스가 없나요?")));
+    void publicHomeAndLoginDoNotPromoteTheFakeDataFeatureDemo() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/demo\""))));
+        mvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("href=\"/demo\""))));
+        mvc.perform(get("/demo")).andExpect(status().isNotFound());
     }
 
     @Test
-    void homeTabsAreLinks() throws Exception {
+    void faqExplainsAiPlanAdviceLimitations() throws Exception {
+        mvc.perform(get("/faq"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("월 이용 횟수만으로 실제 사용한 기능은 알 수 없어요.")))
+                .andExpect(content().string(containsString("AI 결과는 참고 의견")));
+    }
+
+    @Test
+    void serviceCatalogShowsServiceNameDifficultyAndPriceState() throws Exception {
+        mvc.perform(get("/services")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("넷플릭스")))
+                .andExpect(content().string(containsString("멜론")))
+                .andExpect(content().string(containsString("catalog-grid")))
+                .andExpect(content().string(containsString("해지 쉬움")))
+                .andExpect(content().string(containsString("가격 확인 필요")));
+    }
+
+    @Test
+    void landingLinksToServiceCatalog() throws Exception {
         mvc.perform(get("/"))
-                .andExpect(content().string(containsString("href=\"/category/music\"")))
-                .andExpect(content().string(containsString("/js/home-filter.js")));
+                .andExpect(content().string(containsString("href=\"/services\"")))
+                .andExpect(content().string(containsString("서비스·결제처로 찾기")));
     }
 
     @Test
@@ -112,46 +131,49 @@ class PublicPagesTest {
     @Test
     void guideShowsSummaryFirstAndStepsOnce() throws Exception {
         mvc.perform(get("/guide/netflix")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("넷플릭스 해지 방법")))
-                .andExpect(content().string(containsString("웹에서 3단계로 해지할 수 있어요.")))
+                .andExpect(content().string(containsString("guide-product-strip")))
+                .andExpect(content().string(containsString("guide-merchant-strip")))
+                .andExpect(content().string(containsString("guide-tabs")))
+                .andExpect(content().string(containsString("결제 경로")))
                 .andExpect(content().string(containsString("class=\"steps\"")))
                 .andExpect(content().string(not(containsString("phone-list"))))
-                .andExpect(content().string(containsString("aria-label=\"위치\"")))
+                .andExpect(content().string(containsString("환불 전후 확인")))
                 .andExpect(content().string(containsString("application/ld+json")));   // SEO 유지
     }
 
     @Test
     void refundInfoHidesMissingNotice() throws Exception {
-        // 멜론은 환불 정보만 있으므로 "아직 확인된 정보가 없어요"는 해지하는 곳, 난이도·시간 두 군데만
         String html = mvc.perform(get("/guide/melon")).andReturn().getResponse().getContentAsString();
-        assertTrue(html.contains("해지하면 다음 결제일부터 요금이 나가지 않아요."));
-        assertEquals(2, html.split("아직 확인된 정보가 없어요", -1).length - 1);
+        assertTrue(html.contains("해지 방법"));
+        assertTrue(html.contains("환불 방법"));
+        assertTrue(html.contains("환불할 때 주의할 점"));
+        assertTrue(html.contains("환불 후 달라지는 점"));
     }
 
     @Test
     void guideShowsNewDetails() throws Exception {
         mvc.perform(get("/guide/netflix")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("쉬움")))
-                .andExpect(content().string(containsString("chip-easy")))
-                .andExpect(content().string(containsString("약 3분")))
-                .andExpect(content().string(containsString("공식 해지 페이지 열기")))
+                .andExpect(content().string(containsString("공식 웹사이트")))
+                .andExpect(content().string(containsString("링크 복사")))
+                .andExpect(content().string(containsString("공식 안내")))
                 .andExpect(content().string(containsString("rel=\"noopener noreferrer\"")))
-                .andExpect(content().string(containsString("앱스토어나 구글플레이로 결제했다면")));
+                .andExpect(content().string(containsString("앱 마켓에서 결제했다면")));
     }
 
     @Test
     void guideWithoutDetailsShowsMissing() throws Exception {
         mvc.perform(get("/guide/melon")).andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("class=\"caution\""))))
-                .andExpect(content().string(not(containsString("공식 해지 페이지 열기"))))
-                .andExpect(content().string(containsString("아직 확인된 정보가 없어요")));
+                .andExpect(content().string(containsString("공식 요금제와 가격을 아직 확인하지 못했어요")))
+                .andExpect(content().string(containsString("이 결제 경로의 해지 안내를 준비하고 있어요")))
+                .andExpect(content().string(containsString("이 결제 경로의 환불 안내를 준비하고 있어요")));
     }
 
     @Test
     void homeRowShowsDetails() throws Exception {
-        mvc.perform(get("/"))
-                .andExpect(content().string(containsString("웹 · 3단계 · 약 3분")))
-                .andExpect(content().string(containsString("앱·웹 · 단계 준비 중 · 약 5분")));
+        mvc.perform(get("/services"))
+                .andExpect(content().string(containsString("해지 쉬움")))
+                .andExpect(content().string(containsString("해지 보통")))
+                .andExpect(content().string(containsString("가격 확인 필요")));
     }
 
     @Test
@@ -159,17 +181,30 @@ class PublicPagesTest {
         IconImage icon = iconImageRepository.save(new IconImage(IconValidatorTest.PNG, "image/png"));
         subscriptionRepository.findBySlug("netflix").orElseThrow().changeIcon(icon);
         subscriptionRepository.flush();
-        mvc.perform(get("/"))
+        mvc.perform(get("/services"))
                 .andExpect(content().string(containsString("src=\"/icons/" + icon.getId() + "\"")))
-                .andExpect(content().string(containsString("<img class=\"svc-icon\"")));
+                .andExpect(content().string(containsString("catalog-card-icon")));
     }
 
     @Test
     void guideWithoutSteps() throws Exception {
         mvc.perform(get("/guide/tving")).andExpect(status().isOk())
-                .andExpect(content().string(containsString("아직 등록된 해지 단계가 없어요.")))
-                .andExpect(content().string(not(containsString("0단계"))))
+                .andExpect(content().string(containsString("이 결제 경로의 해지 안내를 준비하고 있어요")))
+                .andExpect(content().string(not(containsString("class=\"steps\""))))
                 .andExpect(content().string(not(containsString("application/ld+json"))));
+    }
+
+    @Test
+    void guideSplitsCancelAndRefundTabsAndKeepsLegacySteps() throws Exception {
+        guideStepRepository.save(new com.whtngml.subscription_cancel_guide.domain.GuideStep(
+                subscriptionRepository.findBySlug("netflix").orElseThrow(), 1, "계정", "멤버십", "", "기존 안내 단계", ""));
+        mvc.perform(get("/guide/netflix")).andExpect(status().isOk())
+                .andExpect(content().string(containsString("해지 방법")))
+                .andExpect(content().string(containsString("환불 방법")))
+                .andExpect(content().string(containsString("기존 안내 단계")))
+                .andExpect(content().string(containsString("해지 전 확인")))
+                .andExpect(content().string(containsString("해지 후 달라지는 점")))
+                .andExpect(content().string(containsString("방법 제보하기")));
     }
 
     @Test
@@ -223,14 +258,17 @@ class PublicPagesTest {
     @Test
     void submitDoneOffersNextActions() throws Exception {
         mvc.perform(get("/submit/done"))
-                .andExpect(content().string(containsString("다른 서비스 제보")));
+                .andExpect(content().string(containsString("다른 방법 제보")));
     }
 
     @Test
-    void guideShowsFeedbackCount() throws Exception {
-        mvc.perform(post("/guide/netflix/feedback").param("helpful", "true").with(csrf()));
+    void guideAllowsHelpfulFeedback() throws Exception {
         mvc.perform(get("/guide/netflix"))
-                .andExpect(content().string(containsString("1명 중 1명이 됐다고 했어요")));
+                .andExpect(content().string(containsString("도움이 됐어요")))
+                .andExpect(content().string(containsString("도움이 되지 않았어요")))
+                .andExpect(content().string(containsString("응답은 안내를 개선하는 데 사용돼요.")));
+        mvc.perform(post("/guide/netflix/feedback").param("helpful", "true").with(csrf()))
+                .andExpect(status().is3xxRedirection());
     }
 
     @Test
@@ -247,13 +285,12 @@ class PublicPagesTest {
 
     @Test
     void emptyCategoryHidden() throws Exception {
-        mvc.perform(get("/"))
-                .andExpect(content().string(containsString("/category/ott")))
-                .andExpect(content().string(not(containsString("/category/etc"))));
-        mvc.perform(get("/category/etc"))
-                .andExpect(status().isNotFound());
-        mvc.perform(get("/sitemap.xml"))
-                .andExpect(content().string(not(containsString("/category/etc"))));
+        mvc.perform(get("/services"))
+                .andExpect(content().string(containsString("기타")))
+                .andExpect(content().string(containsString("category=etc")));
+        mvc.perform(get("/services").param("category", "etc"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("0개</span>")));
     }
 
     @Test
@@ -261,17 +298,18 @@ class PublicPagesTest {
         Category etc = categoryRepository.findBySlug("etc").orElseThrow();
         subscriptionRepository.save(new Subscription(etc, "Test", "test-svc", null, null, null));
 
-        mvc.perform(get("/"))
-                .andExpect(content().string(containsString("/category/etc")));
-        mvc.perform(get("/category/etc"))
-                .andExpect(status().isOk());
+        mvc.perform(get("/services").param("category", "etc"))
+                .andExpect(content().string(containsString("category=etc")));
+        mvc.perform(get("/services").param("category", "etc"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Test")));
     }
 
     @Test
     void submitShowsWriteGuide() throws Exception {
         mvc.perform(get("/submit"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("이렇게 적어 주시면 그림이 정확해져요")))
+                .andExpect(content().string(containsString("단계 작성 예시 보기")))
                 .andExpect(content().string(containsString("설정에서 해지하면 돼요.")))
                 .andExpect(content().string(containsString("id=\"fillTemplate\"")))
                 .andExpect(content().string(containsString("/js/submit-guide.js")));

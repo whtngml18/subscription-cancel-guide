@@ -18,5 +18,5 @@ public record CatalogCard(Long id, String slug, String name, Long logoId, String
     }
     public String initial() { return name.substring(0, name.offsetByCodePoints(0, 1)); }
     public String difficultyClass() { return difficulty == null ? "unknown" : difficulty.name().toLowerCase(Locale.ROOT); }
-    public String difficultyLabel() { return difficulty == null ? "난이도 확인 중" : difficulty.getLabel(); }
+    public String difficultyLabel() { return difficulty == null ? "난이도 확인 필요" : "해지 " + difficulty.getLabel(); }
 }

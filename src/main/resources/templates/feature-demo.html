@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><meta name="theme-color" content="#321e48">
+  <title>기능 미리보기 | 구독 안내도</title>
+  <meta name="description" content="가상 데이터로 내 구독, 알림, 요금제 조언 기능을 미리 살펴보세요.">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0">
+  <link rel="stylesheet" th:href="@{/css/site.css}"><link rel="stylesheet" th:href="@{/css/demo.css}">
+  <link rel="stylesheet" th:href="@{/css/compact-pages.css(v=28)}">
+  <link rel="icon" type="image/png" sizes="32x32" th:href="@{/icons/favicon-32.png}">
+</head>
+<body class="compact-page compact-wide catalog-page demo-page">
+<header class="catalog-header demo-header"><a class="catalog-brand" th:href="@{/}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/calculator}">구독료 계산</a><a class="active" th:href="@{/demo}">기능 미리보기</a><a th:href="@{/login}">로그인</a></nav>
+</header>
+<main class="demo-wrap">
+  <nav class="demo-screen-links" aria-label="화면 미리보기 바로가기"><a th:href="@{/services}">서비스 찾기 화면</a><a th:href="@{/guide/melon}">서비스 상세 화면</a><a th:href="@{/calculator}">구독료 계산기</a><a th:href="@{/demo/my-subscriptions-preview.html}">내 구독 화면 예시</a></nav>
+  <section class="demo-intro"><div><p class="eyebrow">PRODUCT PREVIEW</p><h1>가상 데이터로<br>기능을 살펴보세요.</h1><p>아직 연결되지 않은 기능도 화면 흐름을 미리 볼 수 있어요. 아래 정보는 모두 예시이며 계정이나 실제 사용량과 연결되지 않습니다.</p></div><span class="demo-data-badge"><i></i> 미리보기 데이터</span></section>
+
+  <section class="demo-metrics" aria-label="가상 구독 요약">
+    <article class="demo-card metric-card"><span>월 구독료</span><strong id="demo-monthly">30,300원</strong><small>가상 구독 <span id="demo-sub-count">3</span>개</small></article>
+    <article class="demo-card metric-card"><span>연간 예상 비용</span><strong id="demo-annual">363,600원</strong><small>월 비용 × 12개월</small></article>
+    <article class="demo-card metric-card metric-next"><span>다음 결제</span><strong>2일 후</strong><small>넷플릭스 · 17,000원</small></article>
+  </section>
+
+  <section class="demo-grid">
+    <article class="demo-card subscriptions-card">
+      <div class="demo-section-head"><div><p class="eyebrow">MY SUBSCRIPTIONS</p><h2>내 구독</h2></div><span class="demo-user-chip">데모 사용자</span></div>
+      <div class="demo-sub-list" id="demo-sub-list">
+        <div class="demo-sub" data-price="17000"><span class="demo-logo logo-netflix">N</span><span class="demo-sub-name"><strong>넷플릭스</strong><small>프리미엄 · 매월 4일</small></span><strong class="demo-price">17,000원</strong><button class="demo-remove" type="button" aria-label="넷플릭스 예시 삭제">×</button></div>
+        <div class="demo-sub" data-price="10900"><span class="demo-logo logo-melon">M</span><span class="demo-sub-name"><strong>멜론</strong><small>스트리밍 클럽 · 매월 18일</small></span><strong class="demo-price">10,900원</strong><button class="demo-remove" type="button" aria-label="멜론 예시 삭제">×</button></div>
+        <div class="demo-sub" data-price="2400"><span class="demo-logo logo-google">G</span><span class="demo-sub-name"><strong>Google One</strong><small>Basic · 매월 24일</small></span><strong class="demo-price">2,400원</strong><button class="demo-remove" type="button" aria-label="Google One 예시 삭제">×</button></div>
+      </div>
+      <div class="demo-add-row"><label for="demo-add-select">예시 구독 추가</label><select id="demo-add-select"><option value="">서비스 선택</option><option value="14500" data-name="웨이브">웨이브 · 14,500원</option><option value="5500" data-name="네이버플러스 멤버십">네이버플러스 멤버십 · 5,500원</option></select><button id="demo-add-button" type="button">추가</button></div>
+      <p class="demo-note">추가·삭제와 금액은 이 화면에서만 바뀌며 저장되지 않습니다.</p>
+    </article>
+
+    <article class="demo-card reminder-card">
+      <div class="demo-section-head"><div><p class="eyebrow">REMINDER PREVIEW</p><h2>결제 알림</h2></div><span class="mock-label">샘플</span></div>
+      <div class="reminder-highlight"><span class="reminder-date">04<br><small>12월</small></span><div><strong>넷플릭스 결제 예정</strong><p>프리미엄 · 17,000원</p></div><span class="due-tag">D-2</span></div>
+      <p class="demo-field-label">미리 볼 알림 채널</p>
+      <div class="channel-options" role="group" aria-label="미리보기 알림 채널"><button type="button" class="channel-option selected" data-channel="앱 알림">앱 알림</button><button type="button" class="channel-option" data-channel="이메일">이메일</button><button type="button" class="channel-option" data-channel="카카오톡">카카오톡</button></div>
+      <div class="channel-preview" id="channel-preview"><span class="channel-icon">앱</span><p><strong>앱 알림 예시</strong><br>넷플릭스 결제가 2일 뒤 예정되어 있어요.</p></div>
+      <p class="demo-note">이메일·카카오톡은 화면 예시만 표시합니다. 실제 메시지는 전송하지 않습니다.</p>
+    </article>
+  </section>
+
+  <section class="demo-grid demo-secondary">
+    <article class="demo-card advice-card">
+      <div class="demo-section-head"><div><p class="eyebrow">PLAN ADVICE PREVIEW</p><h2>요금제 조언 예시</h2></div><span class="mock-label">가상 분석</span></div>
+      <label for="advice-service">서비스 선택</label><select id="advice-service"><option value="netflix">넷플릭스</option><option value="melon">멜론</option><option value="google">Google One</option></select>
+      <div class="advice-result" id="advice-result"><span class="advice-status">현재 요금 유지 검토</span><h3>사용자 4명이 함께 이용하고 있어요</h3><p>현재 프리미엄 요금제의 동시 시청 혜택을 자주 쓰는 예시입니다. 낮은 요금제로 바꾸기 전에 함께 이용하는 사람과 화질 제한을 확인해 보세요.</p><small>※ 실제 AI 분석이 아닌 화면 설명용 예시입니다.</small></div>
+    </article>
+    <article class="demo-card usage-card">
+      <div class="demo-section-head"><div><p class="eyebrow">USAGE CONNECTION PREVIEW</p><h2>기기 사용량 연결</h2></div><span class="mock-label">미구현</span></div>
+      <p>기기 권한을 연결하면 어떤 정보가 보일지 예시 데이터를 확인하세요.</p>
+      <div class="usage-sample"><div><span class="usage-app-icon">♫</span><span><strong>음악 앱 사용</strong><small>지난 30일 · 예시</small></span></div><strong>18시간 24분</strong></div>
+      <div class="usage-sample"><div><span class="usage-app-icon video-icon">▶</span><span><strong>동영상 앱 사용</strong><small>지난 30일 · 예시</small></span></div><strong>32시간 10분</strong></div>
+      <div class="usage-permission"><span aria-hidden="true">ⓘ</span><p><strong>현재는 기기와 연결되지 않아요.</strong><br>실제 사용량 자동 수집은 아직 구현되지 않았습니다.</p></div>
+    </article>
+  </section>
+
+  <section class="demo-card onboarding-preview">
+    <div><p class="eyebrow">SIGN-UP CHOICE</p><h2>가입 시 이메일 알림 선택</h2><p>새 계정이 선택할 수 있는 설정 예시예요. 데모에서는 저장하거나 이메일을 보내지 않습니다.</p></div>
+    <label class="demo-consent"><input type="checkbox" id="demo-email-toggle"> 이메일 알림 받기</label>
+    <p class="demo-consent-hint" id="demo-consent-hint">알림을 선택하지 않고 계속할 수 있습니다.</p>
+    <button class="demo-disabled-button" type="button" disabled>예시 화면 · 실제 가입 아님</button>
+  </section>
+
+  <section class="demo-final-cta"><div><p class="eyebrow">KEEP EXPLORING</p><h2>실제 서비스 목록도 둘러보세요.</h2><p>서비스 검색과 해지·환불 안내는 로그인 없이 확인할 수 있어요.</p></div><a th:href="@{/services}">서비스 찾기 <span aria-hidden="true">→</span></a></section>
+</main>
+<script th:src="@{/js/demo.js}" defer></script>
+</body>
+</html>

@@ -4,15 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#1f4fa8">
+    <meta name="theme-color" content="#321e48">
     <title>인터넷 연결 없음 | 구독 해지 가이드</title>
     <!-- 인터넷이 없을 때 보이는 화면이라 외부 글꼴·CSS 없이 스타일을 이 파일 안에 넣는다 (색은 site.css와 같게) -->
     <style>
         :root {
-            --text: #1f2328;
-            --muted: #59636e;
-            --line: #d0d7de;
-            --accent: #1f4fa8;
+            --text: #29212f;
+            --muted: #6f6477;
+            --line: #e8e1ee;
+            --accent: #321e48;
         }
         body {
             margin: 0;
@@ -30,14 +30,15 @@
             text-align: center;
         }
         .box {
-            max-width: 400px;
-            padding: 32px 24px;
+            width: min(100%, 420px);
+            box-sizing: border-box;
+            padding: 22px;
             border: 1px solid var(--line);
-            border-radius: 8px;
+            border-radius: 10px;
         }
         img {
-            width: 64px;
-            height: 64px;
+            width: 44px;
+            height: 44px;
         }
         h1 {
             font-size: 1.4rem;
@@ -48,10 +49,10 @@
         }
         button {
             margin-top: 8px;
-            min-height: 44px;
-            padding: 8px 20px;
+            min-height: 40px;
+            padding: 7px 12px;
             border: 0;
-            border-radius: 8px;
+            border-radius: 10px;
             background: var(--accent);
             color: #fff;
             font: inherit;

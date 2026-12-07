@@ -38,3 +38,5 @@ out/
 
 ### 브레인스토밍 목업 ###
 .superpowers/
+/data/
+/local-secrets.yaml

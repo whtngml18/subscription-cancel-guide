@@ -38,6 +38,7 @@ public class SubmissionService {
     private final SubscriptionRepository subscriptionRepository;
     private final GuideAdminService guideAdminService;
     private final AiStepsJson aiStepsJson;
+    private final PaymentGuideService paymentGuideService;
 
     @Transactional
     public Long submit(SubmissionForm form, IconImage icon) {
@@ -49,6 +50,10 @@ public class SubmissionService {
         String caution = form.getCaution() == null || form.getCaution().isBlank() ? null : form.getCaution().strip();
         Submission submission = new Submission(form.getServiceName().strip(), form.getRawText().strip(),
                 checkAiStepsJson(form.getAiStepsJson(), images.size()), form.getChannels(), caution, icon);
+        if (form.hasGuideContext()) {
+            submission.recordGuideContext(form.getGuideMode(), form.getPaymentRoute(),
+                    form.getGuideDevice(), form.getOfficialGuideUrl());
+        }
         submissionRepository.save(submission);
         for (int index = 0; index < images.size(); index++) {
             screenshots.save(new SubmissionScreenshot(submission, index + 1, images.get(index)));
@@ -161,7 +166,7 @@ public class SubmissionService {
 
     // 체크했고 제보에 값이 있는 칸만 바꾼다 (해지하는 곳·주의할 점은 따로따로)
     private void importDetails(Submission submission, Subscription subscription, boolean importDetails, boolean importIcon) {
-        if (importDetails) {
+        if (importDetails && !submission.hasGuideContext()) {
             boolean hasCaution = submission.getCaution() != null && !submission.getCaution().isBlank();
             subscription.changeChannelsAndCaution(
                     submission.getChannels().isEmpty() ? subscription.getChannels() : submission.getChannels(),
@@ -174,8 +179,13 @@ public class SubmissionService {
 
     // 체크했고 AI 단계가 있으면 서비스의 해지 단계를 AI 단계로 바꾼다
     private void importAiSteps(Submission submission, Long subscriptionId, boolean importAiSteps) {
+        if (!importAiSteps) return;
+        if (submission.hasGuideContext()) {
+            paymentGuideService.publishReport(submission);
+            return;
+        }
         List<GuideStepForm> steps = getAiSteps(submission);
-        if (importAiSteps && !steps.isEmpty()) {
+        if (!steps.isEmpty()) {
             guideAdminService.replaceSteps(subscriptionId, steps);
         }
     }

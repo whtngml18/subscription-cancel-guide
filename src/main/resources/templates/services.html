@@ -1,63 +1,18 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: pageHead('구독 서비스 찾기 | 구독 해지 가이드', '구독 서비스를 이름, 결제처, 결제 사이트 주소로 찾고 해지 난이도와 월 요금을 비교해요.', '/services')}"></head>
-<body class="catalog-page">
-<!-- 이 화면에만 쓰는 스타일 (관리자·다른 화면에 새지 않게 따로 둔다) -->
-<link rel="stylesheet" th:href="@{/css/catalog.css}">
-
-<header class="catalog-top">
-    <a class="catalog-brand" th:href="@{/services}"><i aria-hidden="true">↪</i>구독 해지 가이드</a>
-    <!-- 자바스크립트가 없어도 이 폼(GET)으로 검색·정렬이 그대로 동작한다 -->
-    <form id="catalog-form" class="catalog-search" th:action="@{/services}" method="get" role="search">
-        <span aria-hidden="true">⌕</span>
-        <input type="search" name="q" th:value="${query.q()}" maxlength="250" autocomplete="off"
-               placeholder="서비스명, 결제처 또는 결제 사이트 주소" aria-label="서비스명, 결제처 또는 결제 사이트 주소">
-        <input type="hidden" name="category" th:value="${query.category()}">
-        <button class="catalog-search-submit" type="submit">검색</button>
+<head th:replace="~{fragments/layout :: pageHead('서비스 찾기 | 구독 안내도', '구독 서비스의 해지 방법과 확인된 요금을 검색하세요.', '/services')}"></head>
+<body class="catalog-page service-directory">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a class="active" th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a th:href="@{/login}">로그인</a></nav></header>
+<div class="catalog-shell"><aside class="catalog-sidebar" aria-label="서비스 카테고리"><h2>카테고리</h2><a class="category-link" th:classappend="${query.category().isEmpty()} ? ' selected'" th:href="@{/services(sort=${query.sort()})}"><span class="material-symbols-rounded category-icon" aria-hidden="true">apps</span><span>전체</span></a>
+  <a class="category-link" th:each="category : ${categories}" th:classappend="${query.category() == category.slug} ? ' selected'" th:href="@{/services(category=${category.slug},sort=${query.sort()})}"><span class="material-symbols-rounded category-icon" aria-hidden="true" th:text="${category.iconName()}">category</span><span th:text="${category.name}">카테고리</span></a>
+  <a class="category-request" th:href="@{/services/report}">서비스 제보하기 <span aria-hidden="true">↗</span></a></aside>
+  <main class="catalog-main"><div class="catalog-title"><h1>서비스 찾기</h1><p>결제처별 해지·환불 방법을 확인하세요.</p></div>
+    <form id="catalog-search" th:action="@{/services}" method="get" role="search">
+      <label class="search-box"><span class="material-symbols-rounded" aria-hidden="true">search</span><input id="catalog-q" type="search" name="q" th:value="${query.q()}" placeholder="앱 이름, 가맹점명 또는 결제 사이트 주소" aria-label="앱 이름, 가맹점명 또는 결제 사이트 주소"></label>
+      <input type="hidden" name="sort" th:value="${query.sort()}">
     </form>
-    <nav class="catalog-nav" aria-label="주 메뉴">
-        <a th:href="@{/services}" aria-current="page">서비스 찾기</a>
-        <a th:href="@{/submit}">제보하기</a>
-    </nav>
-</header>
-
-<main class="catalog-layout">
-    <aside>
-        <nav class="catalog-rail" aria-label="카테고리">
-            <h2>카테고리</h2>
-            <!-- 기본 정렬(가나다순)이면 주소에 sort를 붙이지 않는다 -->
-            <a th:href="${query.sort() == 'name'} ? @{/services} : @{/services(sort=${query.sort()})}" data-category=""
-               th:attr="aria-current=${query.q().isEmpty() and query.category().isEmpty()} ? 'page' : null">
-                전체<small th:text="${total}">3</small></a>
-            <a th:each="c : ${categories}"
-               th:href="${query.sort() == 'name'} ? @{/services(category=${c.slug()})} : @{/services(category=${c.slug()}, sort=${query.sort()})}"
-               th:attr="data-category=${c.slug()}, aria-current=${query.q().isEmpty() and query.category() == c.slug()} ? 'page' : null">
-                <th:block th:text="${c.name()}">OTT</th:block><small th:text="${c.count()}">2</small></a>
-        </nav>
-    </aside>
-
-    <section class="catalog-main">
-        <div class="catalog-intro">
-            <h1>구독 서비스 찾기</h1>
-            <p>서비스를 찾고, 해지 방법과 난이도, 확인된 월 요금을 비교하세요.</p>
-        </div>
-        <div class="catalog-toolbar">
-            <label>정렬
-                <select name="sort" form="catalog-form">
-                    <option value="name" th:selected="${query.sort() == 'name'}">가나다순</option>
-                    <option value="easy" th:selected="${query.sort() == 'easy'}">해지 쉬운 순</option>
-                    <option value="hard" th:selected="${query.sort() == 'hard'}">해지 어려운 순</option>
-                    <option value="price-asc" th:selected="${query.sort() == 'price-asc'}">가격 낮은 순</option>
-                    <option value="price-desc" th:selected="${query.sort() == 'price-desc'}">가격 높은 순</option>
-                </select>
-            </label>
-            <p class="catalog-status" id="catalog-status" role="status" hidden></p>
-        </div>
-        <div th:replace="~{fragments/catalog :: results}"></div>
-    </section>
-</main>
-
-<footer th:replace="~{fragments/layout :: siteFooter}"></footer>
-<script th:src="@{/js/catalog.js}" defer></script>
-</body>
-</html>
+    <div id="catalog-results" aria-live="polite"><section th:replace="~{fragments/catalog :: cards}"></section></div>
+  </main></div>
+<script defer th:src="@{/js/catalog.js(v=26)}"></script>
+</body></html>

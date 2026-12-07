@@ -1,99 +1,116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: pageHead(${subscription.name} + ' 해지 방법 | 구독 해지 가이드', ${subscription.name} + ' 구독 해지 방법을 ' + (${steps.isEmpty()} ? '정리하고 있어요.' : ${steps.size()} + '단계로 알려드려요.') + ' 환불 안내와 마지막 확인일도 함께 확인하세요.', '/guide/' + ${subscription.slug})}"></head>
-<body>
-<header th:replace="~{fragments/layout :: siteHeader(true)}"></header>
+<head th:replace="~{fragments/layout :: pageHead(${subscription.name} + ' 해지·환불 안내 | 구독 안내도', ${subscription.name} + ' 구독 해지와 환불 방법을 결제 경로별로 확인하세요.', '/guide/' + ${subscription.slug})}"></head>
+<body class="compact-page compact-guide guide-detail-page">
+<span hidden th:if="${_csrf != null}" th:text="${_csrf.token}"></span>
+<script th:if="${!steps.isEmpty()}" type="application/ld+json" th:inline="javascript">/*[[${howTo}]]*/</script>
+<header class="catalog-header guide-catalog-header">
+  <a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
+  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a th:href="@{/login}">로그인</a></nav>
+</header>
 
-<main class="wrap">
-    <nav th:replace="~{fragments/layout :: breadcrumb(${subscription.category}, ${subscription.name})}"></nav>
-
-    <div class="guide-title">
-        <th:block th:replace="~{fragments/ui :: serviceIcon(${subscription})}"></th:block>
-        <h1 th:text="${subscription.name} + ' 해지 방법'">서비스 해지 방법</h1>
+<main class="guide-detail-wrap">
+  <a class="guide-back" th:href="@{/services}">← 서비스 찾기</a>
+  <section class="guide-service-heading">
+    <div class="guide-service-identity">
+      <th:block th:replace="~{fragments/ui :: serviceIcon(${subscription})}"></th:block>
+      <div><h1 th:text="${subscription.name}">서비스 이름</h1><p><span th:text="${subscription.category.name}">카테고리</span><span> · 해지·환불 방법</span></p></div>
     </div>
+    <a class="btn btn-primary" th:href="@{/login(continue='/my/subscriptions')}">내 구독에 추가</a>
+  </section>
 
-    <p class="lead" th:text="${summary.sentence}">웹에서 3단계로 해지할 수 있어요.</p>
+  <section class="guide-product-strip" aria-label="서비스 요금 정보">
+    <div class="guide-strip-label">이용 중인 상품</div>
+    <label th:if="${!plans.isEmpty()}" class="guide-plan-picker"><span class="visually-hidden">요금제 선택</span><select id="guide-plan" aria-label="요금제 선택"><option th:each="plan : ${plans}" th:value="${plan.id}" th:text="${plan.name}">요금제</option></select></label>
+    <div class="guide-plan-summary" th:if="${!plans.isEmpty()}"><strong th:text="${plans[0].name}">요금제</strong><span th:text="${#numbers.formatDecimal(plans[0].amount, 0, 'COMMA', 0, 'POINT')} + ' ' + ${plans[0].currency} + (${plans[0].period.name() == 'YEARLY' ? ' / 연' : ' / 월'})">가격 확인</span><small th:if="${plans[0].benefits != null}" th:text="${plans[0].benefits}">포함 혜택</small></div>
+    <p class="guide-plan-missing" th:if="${plans.isEmpty()}">공식 요금제와 가격을 아직 확인하지 못했어요. 결제 내역의 상품명을 기준으로 확인해 주세요.</p>
+    <a th:if="${!plans.isEmpty()}" class="guide-plan-compare" th:href="@{/calculator}">요금제와 혜택 비교 →</a>
+  </section>
+  <section class="guide-merchant-strip" aria-label="결제처 정보">
+    <strong>결제처 확인</strong><span class="guide-merchant-hint">영수증의 표시 이름과 결제한 곳을 비교해 보세요.</span>
+    <span class="guide-merchant-name" th:text="${subscription.name}">서비스명</span>
+    <a th:if="${subscription.officialCancelUrl != null}" th:href="${subscription.officialCancelUrl}" target="_blank" rel="noopener noreferrer">공식 사이트 ↗</a>
+    <a href="#payment-routes">결제한 곳을 모르겠어요 →</a>
+  </section>
 
-    <ul class="chips">
-        <li th:if="${subscription.difficulty != null}">
-            <span th:replace="~{fragments/ui :: difficultyChip(${subscription.difficulty})}"></span>
-        </li>
-        <li class="chip" th:if="${channelText != null}" th:text="${channelText}">웹</li>
-        <li class="chip" th:unless="${steps.isEmpty()}" th:text="${steps.size()} + '단계'">3단계</li>
-        <li class="chip" th:if="${subscription.estimatedMinutes != null}"
-            th:text="'약 ' + ${subscription.estimatedMinutes} + '분'">약 3분</li>
-        <li class="chip" th:if="${subscription.verifiedAt != null}"
-            th:text="${#temporals.format(subscription.verifiedAt, 'yyyy.M.d')} + ' 확인'">2026.11.12 확인</li>
-        <li class="chip" th:text="${subscription.source.label}">관리자 작성</li>
-    </ul>
+  <nav class="guide-tabs" aria-label="안내 종류">
+    <button type="button" class="guide-tab active" data-mode="cancel" aria-selected="true">해지 방법</button>
+    <button type="button" class="guide-tab" data-mode="refund" aria-selected="false">환불 방법</button>
+  </nav>
+  <p class="guide-hint">결제 내역과 일치하는 경로를 선택하세요. 앱 마켓에서 결제했다면 해당 마켓 안내를 따라야 해요.</p>
 
-    <p th:if="${subscription.officialCancelUrl != null}">
-        <a class="btn btn-primary btn-lg" th:href="${subscription.officialCancelUrl}"
-           target="_blank" rel="noopener noreferrer">공식 해지 페이지 열기 ↗</a>
-    </p>
-
-    <!-- th:replace는 th:if보다 먼저 처리되므로 조건은 바깥 th:block에 둔다 -->
-    <section class="summary-box" aria-label="요약">
-        <dl>
-            <th:block th:if="${summary.route != null}">
-                <dt>경로</dt>
-                <dd th:text="${summary.route}">홈 › 프로필 › 계정</dd>
-            </th:block>
-            <dt>환불</dt>
-            <dd>
-                <th:block th:if="${!#strings.isEmpty(subscription.refundInfo)}" th:text="${subscription.refundInfo}">환불 정보</th:block>
-                <th:block th:if="${#strings.isEmpty(subscription.refundInfo)}">
-                    <p th:replace="~{fragments/ui :: missingInfo(${subscription.name}, '환불')}"></p>
-                </th:block>
-            </dd>
-            <dt>해지하는 곳</dt>
-            <dd>
-                <th:block th:if="${channelText != null}" th:text="${channelText}">웹</th:block>
-                <th:block th:if="${channelText == null}">
-                    <p th:replace="~{fragments/ui :: missingInfo(${subscription.name}, '해지하는 곳')}"></p>
-                </th:block>
-            </dd>
-            <th:block th:if="${subscription.difficulty == null or subscription.estimatedMinutes == null}">
-                <dt>난이도·시간</dt>
-                <dd><p th:replace="~{fragments/ui :: missingInfo(${subscription.name}, '난이도·예상 시간')}"></p></dd>
-            </th:block>
-        </dl>
-    </section>
-
-    <aside class="caution" th:if="${subscription.caution != null}">
-        <strong>주의할 점</strong>
-        <p th:text="${subscription.caution}">앱스토어로 결제했다면 앱스토어에서 해지해야 해요.</p>
+  <section class="guide-workspace" id="payment-routes">
+    <aside class="guide-route-sidebar" aria-label="결제 경로">
+      <h2>결제 경로</h2>
+      <p class="route-group-label">PC</p>
+      <button type="button" class="guide-route-choice active" data-route="WEBSITE" aria-pressed="true">공식 웹사이트 <span>›</span></button>
+      <p class="route-group-label">모바일</p>
+      <button type="button" class="guide-route-choice" data-route="OTHER" aria-pressed="false">앱에서 직접 결제 <span>›</span></button>
+      <button type="button" class="guide-route-choice" data-route="GOOGLE" aria-pressed="false">Google Play <span>›</span></button>
+      <button type="button" class="guide-route-choice" data-route="APPLE" aria-pressed="false">Apple App Store <span>›</span></button>
+      <button type="button" class="guide-route-choice" data-route="TOSS" aria-pressed="false">토스 <span>›</span></button>
+      <button type="button" class="guide-route-choice" data-route="TELECOM" aria-pressed="false">통신사 결제 <span>›</span></button>
+      <a class="route-help-link" th:href="@{/search(q=${subscription.name})}">결제처 확인 도움말 ↗</a>
     </aside>
 
-    <section>
-        <h2>해지 단계</h2>
-        <p class="muted" th:if="${steps.isEmpty()}" th:text="${summary.sentence}">아직 등록된 해지 단계가 없어요.</p>
-        <th:block th:unless="${steps.isEmpty()}">
+    <div class="guide-route-content">
+      <section class="guide-mode-panel active" data-mode-panel="cancel" aria-label="해지 방법">
+        <div class="guide-route-panel" th:each="route : ${paymentRoutes}" th:attr="data-route-panel=${route.name()}">
+          <header class="guide-route-panel-heading"><div><p class="eyebrow" th:text="${route.label}">결제 경로</p><h2><span th:text="${subscription.name}">서비스</span><span data-route-title> 웹사이트에서 구독 해지</span></h2><p>이 결제 경로로 직접 결제한 경우의 해지 안내예요.</p></div><div class="guide-panel-actions"><button class="btn btn-secondary guide-copy-link" type="button">링크 복사</button><a class="btn btn-primary" data-service-official th:if="${subscription.officialCancelUrl != null}" th:href="${subscription.officialCancelUrl}" th:attr="data-website-url=${subscription.officialCancelUrl}" target="_blank" rel="noopener noreferrer">공식 안내 ↗</a></div></header>
+          <th:block th:each="guide : ${cancelGuides}">
+            <th:block th:if="${guide.route == route}">
+              <article th:replace="~{fragments/payment-guide :: record(${guide}, ${paymentGuideIllustrations.get(guide.id)}, ${subscription.brandColor})}"></article>
+            </th:block>
+          </th:block>
+          <div class="guide-recorded guide-step-record" th:if="${route.name() == 'WEBSITE' and legacyWebsiteStepsVisible}">
+            <p class="guide-device-label">웹사이트</p>
+            <h3 th:text="${subscription.name} + ' 웹사이트 해지 단계'">서비스 웹사이트 해지 단계</h3>
             <ol th:replace="~{fragments/steps :: stepList(${steps}, ${subscription.brandColor})}"></ol>
-        </th:block>
-    </section>
+            <p class="guide-source-line" th:if="${subscription.verifiedAt != null}" th:text="'최종 확인 ' + ${#temporals.format(subscription.verifiedAt, 'yyyy.M.d')}">최종 확인일</p>
+          </div>
+          <div class="guide-route-empty" th:if="${!cancelGuideAvailability.get(route) and !(route.name() == 'WEBSITE' and !steps.isEmpty())}">
+            <span class="guide-empty-icon" aria-hidden="true">↗</span><h3 data-empty-title>이 결제 경로의 해지 안내를 준비하고 있어요</h3><p data-empty-copy>공식 사이트에서 계정 또는 멤버십 관리 메뉴를 확인해 주세요. 결제처가 확인되면 해당 경로의 단계별 안내를 추가할게요.</p>
+            <a class="btn btn-secondary" th:if="${subscription.officialCancelUrl != null}" th:href="${subscription.officialCancelUrl}" target="_blank" rel="noopener noreferrer">공식 사이트에서 확인 ↗</a>
+            <div class="guide-route-official-links" data-route-help-links><a class="btn btn-secondary" th:if="${route.name() == 'WEBSITE' and subscription.officialCancelUrl != null}" th:href="${subscription.officialCancelUrl}" target="_blank" rel="noopener noreferrer">공식 안내 페이지에서 확인 ↗</a></div>
+          </div>
+        </div>
+        <section class="guide-notice-stack" aria-label="해지 전후 확인 사항">
+          <h2>해지 전후 확인</h2>
+          <article><h3>해지 전 확인</h3><p th:text="${subscription.caution != null ? subscription.caution : '다음 결제 예정일과 해지 신청 기한을 확인하세요. 묶음·제휴 상품은 다른 혜택에도 영향이 있는지 살펴보세요.'}">다음 결제 예정일을 확인하세요.</p></article>
+          <article class="notice-warn"><h3>해지할 때 주의할 점</h3><p>앱을 삭제하는 것만으로 구독이 해지되지는 않아요. 결제한 경로에서 해지 신청을 마친 뒤, 완료 화면이나 다음 결제 상태를 확인해 주세요.</p></article>
+          <article><h3>해지 후 달라지는 점</h3><p>이용권은 현재 결제 기간이 끝날 때까지 유지되거나 해지 즉시 종료될 수 있어요. 종료 시점과 남은 혜택은 서비스의 공식 안내에서 확인하세요.</p></article>
+        </section>
+        <div class="guide-feedback-box"><div><strong>이 안내가 도움이 됐나요?</strong><p>안내를 더 정확하게 다듬는 데 사용돼요.</p></div><form th:action="@{/guide/{slug}/feedback(slug=${subscription.slug})}" method="post"><button class="btn btn-secondary" type="submit" name="helpful" value="true">도움이 됐어요</button><button class="btn btn-secondary" type="submit" name="helpful" value="false">도움이 안 됐어요</button></form></div>
+        <div class="guide-source-footer"><span th:text="${subscription.verifiedAt != null ? '서비스 정보 확인 ' + #temporals.format(subscription.verifiedAt, 'yyyy.M.d') : '서비스 정보 확인일 정보 없음'}">정보 확인일</span><a th:href="@{/services/report(name=${subscription.name})}" data-guide-report>방법 제보하기 ↗</a></div>
+        <a class="guide-switch-mode" href="#refund-method" data-switch-mode="refund">환불 방법 확인하기 →</a>
+      </section>
 
-    <section id="feedback" class="feedback">
-        <p th:if="${feedbackDone}">알려 주셔서 고마워요! 다른 분들께 큰 도움이 돼요.</p>
-
-        <form th:unless="${feedbackDone}" th:action="@{/guide/{slug}/feedback(slug=${subscription.slug})}" method="post">
-            <p><strong>이 방법대로 해지가 되었나요?</strong></p>
-            <div class="btn-row">
-                <button class="btn btn-primary" type="submit" name="helpful" value="true">됐어요</button>
-                <button class="btn btn-secondary" type="submit" name="helpful" value="false">달라요</button>
-            </div>
-        </form>
-
-        <p class="feedback-count" th:if="${feedbackCount.helpful + feedbackCount.notHelpful > 0}"
-           th:text="${feedbackCount.helpful + feedbackCount.notHelpful} + '명 중 ' + ${feedbackCount.helpful} + '명이 됐다고 했어요'">10명 중 9명이 됐다고 했어요</p>
-    </section>
+      <section class="guide-mode-panel" data-mode-panel="refund" aria-label="환불 방법" hidden>
+        <div class="guide-route-panel" th:each="route : ${paymentRoutes}" th:attr="data-route-panel=${route.name()}">
+          <header class="guide-route-panel-heading"><div><p class="eyebrow" th:text="${route.label}">결제 경로</p><h2><span th:text="${subscription.name}">서비스</span><span data-route-title> 결제 환불 확인</span></h2><p>환불 신청은 결제한 곳의 정책과 구매 내역에 따라 달라질 수 있어요.</p></div><div class="guide-panel-actions"><button class="btn btn-secondary guide-copy-link" type="button">링크 복사</button><a class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer" data-default-official hidden>공식 안내 ↗</a></div></header>
+          <th:block th:each="guide : ${refundGuides}">
+            <th:block th:if="${guide.route == route}">
+              <article th:replace="~{fragments/payment-guide :: record(${guide}, ${paymentGuideIllustrations.get(guide.id)}, ${subscription.brandColor})}"></article>
+            </th:block>
+          </th:block>
+          <div class="guide-route-empty" th:if="${!refundGuideAvailability.get(route)}">
+            <span class="guide-empty-icon" aria-hidden="true">↗</span><h3 data-empty-title>이 결제 경로의 환불 안내를 준비하고 있어요</h3><p data-empty-copy>환불 가능 여부와 신청 기한은 구매처의 정책에 따라 달라져요. 결제 내역에서 구매처를 확인하고 공식 환불 창구에서 신청해 주세요.</p>
+            <div class="guide-route-official-links" data-route-help-links></div>
+          </div>
+        </div>
+        <section class="guide-notice-stack" aria-label="환불 전후 확인 사항"><h2>환불 전후 확인</h2>
+          <article><h3>환불 전 확인</h3><p th:text="${!#strings.isEmpty(subscription.refundInfo) ? subscription.refundInfo : '결제일, 사용 여부, 환불 신청 가능 기간을 구매처의 공식 정책에서 먼저 확인하세요. 해지와 환불은 별도로 처리해야 할 수 있어요.'}">환불 가능 기간을 공식 정책에서 확인하세요.</p></article>
+          <article class="notice-warn"><h3>환불할 때 주의할 점</h3><p>환불 요청을 제출해도 정기 결제가 자동으로 해지되지 않을 수 있어요. 다음 결제를 막으려면 구독 상태와 환불 처리 상태를 각각 확인하세요.</p></article>
+          <article><h3>환불 후 달라지는 점</h3><p>환불 승인 시점과 서비스 이용 종료 시점은 구매처와 서비스 정책에 따라 다를 수 있어요. 환불 결과와 이용권 상태를 따로 확인하세요.</p></article>
+        </section>
+        <div class="guide-feedback-box"><div><strong>환불 안내가 도움이 됐나요?</strong><p>응답은 안내를 개선하는 데 사용돼요.</p><p th:if="${feedbackDone}" role="status">의견을 남겨 주셔서 고마워요.</p></div><form th:action="@{/guide/{slug}/feedback(slug=${subscription.slug})}" method="post"><button class="btn btn-secondary" type="submit" name="helpful" value="true">도움이 됐어요</button><button class="btn btn-secondary" type="submit" name="helpful" value="false">도움이 되지 않았어요</button></form><a class="btn btn-secondary" th:href="@{/services/report(name=${subscription.name})}" data-guide-report>방법 제보하기 ↗</a></div>
+        <div class="guide-source-footer"><span th:text="${subscription.verifiedAt != null ? '서비스 정보 확인 ' + #temporals.format(subscription.verifiedAt, 'yyyy.M.d') : '서비스 정보 확인일 정보 없음'}">정보 확인일</span><a th:href="@{/services/report(name=${subscription.name})}" data-guide-report>방법 제보하기 ↗</a></div>
+        <a class="guide-switch-mode" href="#cancel-method" data-switch-mode="cancel">해지 방법 확인하기 →</a>
+      </section>
+    </div>
+  </section>
 </main>
-
 <footer th:replace="~{fragments/layout :: siteFooter}"></footer>
-
-<!-- 검색엔진용 구조화 데이터 (Controller의 howTo). th:inline이 글자를 안전한 JSON으로 바꾼다 -->
-<script type="application/ld+json" th:if="${!steps.isEmpty()}" th:inline="javascript">
-/*[[${howTo}]]*/ {}
-</script>
+<script defer th:src="@{/js/guide-detail.js(v=29)}"></script>
 </body>
 </html>

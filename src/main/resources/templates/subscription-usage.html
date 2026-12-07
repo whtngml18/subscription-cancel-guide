@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('월별 사용량 | 구독 안내도','월별 이용량을 직접 기록하고 요금제 비교에 활용하세요.','/my/subscriptions')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header class="catalog-header"><a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a><nav><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/my/account}">내 정보</a></nav></header>
+<main class="my-subscriptions-page">
+  <p class="eyebrow">사용량 기록</p><h1 th:text="${subscription.serviceName}">서비스</h1><p th:text="${subscription.planName}">요금제</p>
+  <p class="form-feedback success-feedback" th:if="${param.saved}">사용량 기록을 저장했어요. 요금제 비교에 최신 월 기록이 반영됩니다.</p>
+  <section class="add-subscription panel"><h2>월 이용 횟수 입력</h2><p>이 서비스에서 한 달 동안 실제로 이용한 횟수를 직접 입력해 주세요. 이 웹사이트는 휴대폰의 앱 사용량을 자동으로 읽지 않습니다.</p>
+    <form th:action="@{/my/subscriptions/{id}/usage(id=${subscription.id})}" th:object="${usageForm}" method="post" class="subscription-entry-form">
+      <label>기록할 달<input th:field="*{periodStart}" type="date" required></label>
+      <label>월 이용 횟수<input th:field="*{usageCount}" type="number" min="0" max="10000" required></label>
+      <p class="field-error" th:each="error : ${#fields.errors('periodStart')}" th:text="${error}"></p><p class="field-error" th:each="error : ${#fields.errors('usageCount')}" th:text="${error}"></p>
+      <button class="primary-link submit-entry" type="submit">이 달 사용량 저장</button>
+    </form>
+  </section>
+  <section class="delivery-history"><h2>이전 기록</h2><article class="delivery-row" th:each="record : ${usageRecords}"><strong th:text="${#temporals.format(record.periodStart, 'yyyy년 M월')}">2026년 12월</strong><span th:text="${record.usageCount + '회'}">12회</span><small>직접 입력</small></article><p class="my-empty" th:if="${usageRecords.isEmpty()}">아직 월별 기록이 없습니다.</p></section>
+  <a class="login-back" th:href="@{/my/subscriptions}">내 구독으로 돌아가기</a>
+</main>
+</body>
+</html>
