@@ -509,3 +509,15 @@
 .compact-page > .admin-header .site-logo { color: #321e48; font-size: 20px; font-weight: 750; }
 .compact-page > .admin-header nav { font-size: var(--text-body); font-weight: 650; }
 .compact-admin .admin-dashboard-cards .card strong { font-size: var(--text-section); }
+
+/* 계산기 저장 카드 (이슈 #60) */
+.calculator-screen .calc-save-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 16px; padding: 20px 24px; border: 1px solid #e8e1ee; border-radius: 12px; background: #f6f2f9; }
+.calculator-screen .calc-save-card[hidden] { display: none; }
+.calculator-screen .calc-save-card h3 { margin: 0 0 8px; color: #321e48; font-size: var(--text-card); }
+.calculator-screen .calc-save-card ul { margin: 0; padding-left: 18px; color: #51485a; font-size: var(--text-body); }
+.calculator-screen .calc-save-card li + li { margin-top: 2px; }
+.calculator-screen .calc-save-note { margin: 8px 0 0; color: #6f6477; font-size: var(--text-label); }
+.calculator-screen .calc-save-button { flex: none; background: #321e48; color: #fff; }
+@media (max-width: 640px) {
+  .calculator-screen .calc-save-card { flex-direction: column; align-items: stretch; }
+}

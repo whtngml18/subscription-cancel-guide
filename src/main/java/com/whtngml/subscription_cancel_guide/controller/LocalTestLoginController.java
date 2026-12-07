@@ -10,6 +10,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 
@@ -44,6 +46,16 @@ public class LocalTestLoginController {
         context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
         securityContextRepository.saveContext(context, request, response);
-        return "redirect:/my/subscriptions";
+        return "redirect:" + savedMyTarget(request, response);
+    }
+
+    // 로그인 전에 가려던 /my/ 주소(예: 계산기의 저장 화면)가 있으면 그곳으로 돌아간다
+    private String savedMyTarget(HttpServletRequest request, HttpServletResponse response) {
+        SavedRequest saved = new HttpSessionRequestCache().getRequest(request, response);
+        if (saved == null) return "/my/subscriptions";
+        java.net.URI uri = java.net.URI.create(saved.getRedirectUrl());
+        String path = uri.getRawPath();
+        if (path == null || !path.startsWith("/my/") || path.contains("..")) return "/my/subscriptions";
+        return path + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
     }
 }

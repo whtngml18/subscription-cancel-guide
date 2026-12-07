@@ -9,6 +9,7 @@
   const run = byId('calc-run');
   const results = byId('calc-results');
   const save = byId('calc-save');
+  const saveCard = byId('calc-save-card');
   const money = new Intl.NumberFormat('ko-KR', {maximumFractionDigits: 0});
   const selected = new Map();
 
@@ -51,7 +52,10 @@
     const saveable = costed.filter(option => Number(option.value) > 0 && option.dataset.currency === 'KRW' && Number(option.dataset.amount) > 0);
     const params = new URLSearchParams();
     saveable.forEach(option => params.append('planIds', option.value));
-    save.hidden = saveable.length === 0;
+    // 저장 카드: 저장할 수 있는 요금제가 있을 때만 보이고, 로그인 전이면 로그인 뒤 이 주소로 돌아온다
+    saveCard.hidden = saveable.length === 0;
+    byId('calc-save-count').textContent = saveable.length;
+    byId('calc-save-skipped').hidden = saveable.length === options.length;
     save.href = '/my/subscriptions/import?' + params;
   }
 
