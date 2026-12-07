@@ -39,6 +39,10 @@
     --radius: 8px;
     --wrap: 720px;
 }
+@media (max-width: 600px) {
+    :root { --text-title: 26px; }  /* 휴대폰 화면 제목 */
+}
+
 
 *,
 *::before,

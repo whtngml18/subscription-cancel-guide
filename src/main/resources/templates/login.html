@@ -2,10 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: pageHead('로그인 | 구독 안내도','Google 또는 카카오 계정으로 내 구독을 안전하게 관리하세요.','/login')}"></head>
 <body class="compact-page compact-auth catalog-page">
-<header class="catalog-header">
-  <a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/calculator}">구독료 계산기</a></nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('login')}"></header>
 <main class="login-page">
   <section class="login-panel">
     <p class="eyebrow">내 구독 관리</p>

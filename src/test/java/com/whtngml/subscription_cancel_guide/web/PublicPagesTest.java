@@ -284,6 +284,17 @@ class PublicPagesTest {
     }
 
     @Test
+    void publicPagesShareOneHeader() throws Exception {
+        // 예전 상단 메뉴(site-header)를 쓰던 화면까지 모두 공통 메뉴를 쓴다
+        for (String path : new String[]{"/", "/services", "/search?q=넷플릭스", "/guide/netflix", "/calculator", "/submit", "/faq", "/login"}) {
+            mvc.perform(get(path)).andExpect(status().isOk())
+                    .andExpect(content().string(containsString("catalog-header app-header")))
+                    .andExpect(content().string(containsString(">로그인</a>")))
+                    .andExpect(content().string(org.hamcrest.Matchers.not(containsString("class=\"site-header"))));
+        }
+    }
+
+    @Test
     void emptyCategoryHidden() throws Exception {
         mvc.perform(get("/services"))
                 .andExpect(content().string(containsString("기타")))

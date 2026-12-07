@@ -2,10 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: pageHead('가입 설정 | 구독 안내도','결제일 이메일 알림 수신 여부를 선택하세요.','/my/onboarding')}"></head>
 <body class="compact-page compact-auth catalog-page">
-<header class="catalog-header">
-  <a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><span th:text="${account.displayName}">계정</span></nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('my')}"></header>
 <main class="login-page">
   <section class="login-panel">
     <p class="eyebrow">가입 설정 · 1/1</p>

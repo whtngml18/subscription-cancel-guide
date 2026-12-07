@@ -2,10 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: pageHead('내 구독 | 구독 안내도','얼마를 내는지, 얼마나 쓰는지 보고 나에게 맞는 요금제를 찾아보세요.','/my/subscriptions')}"></head>
 <body class="catalog-page my-dashboard-page subscription-overview">
-<header class="catalog-header">
-  <a class="catalog-brand" th:href="@{/services}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a class="active" th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a class="catalog-nav-box" th:href="@{/my/account}">내 정보</a></nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('my')}"></header>
 <main class="my-dashboard-wrap" th:attr="data-budget-key=|subscription-budget-${account.id}|,data-monthly-total=${monthlyTotal}">
   <p class="form-feedback success-feedback" th:if="${param.alertsSaved}">이 구독의 알림 설정을 저장했어요.</p>
   <header class="my-dashboard-heading">

@@ -7,7 +7,7 @@
   --compact-soft: #f6f2f9;
   --compact-mint: #d9fff4;
   --compact-header: var(--page-wide);
-  --compact-body: 840px;
+  --compact-body: var(--page-narrow);
   --compact-gutter: clamp(16px, 3vw, 32px);
   --compact-content: min(var(--compact-body), 100% - var(--compact-gutter) * 2);
   --accent: var(--compact-brand);
@@ -25,7 +25,7 @@
 .compact-wide { --compact-body: var(--page-wide); }
 .compact-guide { --compact-body: var(--page-wide); }
 .compact-form { --compact-body: var(--page-narrow); }
-.compact-status { --compact-body: 550px; }
+.compact-status { --compact-body: var(--page-narrow); }
 
 .compact-page > main:is(.wrap, .wrap-wide, .info-page-main, .guide-detail-wrap, .my-subscriptions-page, .my-dashboard-wrap, .demo-wrap) {
   width: var(--compact-content);
@@ -449,3 +449,63 @@
 .calculator-screen .calc-budget-card small,
 .calculator-screen .calc-budget-card p,
 .calculator-screen .calc-budget-card p span { font-size: var(--text-label); }
+
+/* ---------- 공통 상단 메뉴 (fragments/layout :: appHeader, 이슈 #57) ----------
+   모든 공개 화면이 같은 높이·폭·글자를 쓴다. 화면 묶음별 헤더 규칙보다 뒤에 두어 이 값이 이긴다. */
+.catalog-header.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 64px;
+  padding: 0 max(var(--compact-gutter, 16px), (100% - var(--page-wide)) / 2);
+  border-bottom: 1px solid #e8e1ee;
+  background: #fff;
+  gap: 16px;
+}
+.catalog-header.app-header .catalog-brand { gap: 9px; color: #321e48; font-size: 20px; font-weight: 750; }
+.catalog-header.app-header .brand-mark { width: 34px; height: 34px; border-radius: 10px 10px 10px 3px; }
+.catalog-header.app-header nav { display: flex; align-items: center; gap: 22px; font-size: var(--text-body); font-weight: 650; }
+.catalog-header.app-header nav a { padding: 0; border: 0; color: #51485a; text-decoration: none; }
+.catalog-header.app-header nav a:hover,
+.catalog-header.app-header nav a.active { color: #321e48; }
+.catalog-header.app-header nav a.active { box-shadow: inset 0 -2px #65dcd5; }
+.catalog-header.app-header nav a.catalog-nav-box { padding: 7px 12px; border: 1px solid #e8e1ee; border-radius: 8px; color: #321e48; box-shadow: none; }
+@media (max-width: 600px) {
+  .catalog-header.app-header { gap: 10px; }
+  .catalog-header.app-header .catalog-brand { font-size: 17px; }
+  .catalog-header.app-header .brand-mark { width: 30px; height: 30px; }
+  .catalog-header.app-header nav { gap: 12px; font-size: var(--text-label); }
+  .catalog-header.app-header nav a.catalog-nav-box { padding: 5px 9px; }
+}
+
+/* 화면 제목은 모든 화면에서 --text-title (홈 큰 제목만 예외) */
+:is(.compact-page, .catalog-page):not(.landing-page) h1 { font-size: var(--text-title); }
+
+/* 나머지 화면의 기준 밖 글자 크기 (2026-12-07 측정 기준) */
+/* 섹션 제목 19·21·25px → 20px */
+:is(.compact-page, .catalog-page) :is(.catalog-results-heading h2, .guide-route-panel-heading, .faq-contact h2, .info-steps h2, .landing-section-heading h2, .landing-bottom-cta h2) { font-size: var(--text-section); }
+/* 카드 제목 17px → 16px */
+:is(.compact-page, .catalog-page) .landing-feature h3 { font-size: var(--text-card); }
+/* 계산기 설명 15px → 본문 14px */
+.calculator-screen .catalog-title p { font-size: var(--text-body); }
+/* 라벨 10·11px → 12px */
+:is(.compact-page, .catalog-page) :is(.eyebrow, .calc-selected span, .preview-route small, .preview-caution, .dashboard-row-usage small),
+:is(.compact-page, .catalog-page) :is(.recommendation-facts, .recommendation-compare-grid) :is(span, small) { font-size: var(--text-label); }
+/* 브라우저 기본 small·button(13.33px) → 보조 13px */
+:is(.compact-page, .catalog-page) :is(.account-actions small, .delivery-row small, button.secondary-link) { font-size: var(--text-sub); }
+:is(.compact-page, .catalog-page) .guide-route-panel-heading h2,
+:is(.calculator-screen, .my-dashboard-page) :is(.calc-find, .calc-results) h2,
+.my-dashboard-page .dashboard-recommendations-heading h2 { font-size: var(--text-section); }
+.my-dashboard-page .dashboard-side-card h2 { font-size: var(--text-card); }
+.my-dashboard-page .dashboard-total strong { font-size: var(--text-display); }
+.my-dashboard-page .calc-budget-card label { font-size: var(--text-body); }
+.my-dashboard-page :is(.dashboard-state-tabs button, .dashboard-list-options summary) { font-size: var(--text-sub); }
+.my-dashboard-page :is(.dashboard-total span, .dashboard-row-cost small, .usage-source span, .dashboard-list-options label, .calc-budget-card span),
+.landing-page :is(.preview-top, .preview-caution, .preview-route) :is(p, b, i, small) { font-size: var(--text-label); }
+
+/* 관리자 상단 메뉴: 메뉴 항목은 다르지만 높이·로고·글자는 공통 상단 메뉴와 같게 */
+.compact-page > .admin-header { border-bottom: 1px solid #e8e1ee; background: #fff; }
+.compact-page > .admin-header > .wrap-wide { width: min(var(--page-wide), 100% - var(--compact-gutter) * 2); min-height: 63px; height: 63px; padding-block: 0; }
+.compact-page > .admin-header .site-logo { color: #321e48; font-size: 20px; font-weight: 750; }
+.compact-page > .admin-header nav { font-size: var(--text-body); font-weight: 650; }
+.compact-admin .admin-dashboard-cards .card strong { font-size: var(--text-section); }
