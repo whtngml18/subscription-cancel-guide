@@ -40,6 +40,18 @@ class LocalDemoDataTest {
     @Autowired UserSubscriptionRepository userSubscriptions;
 
     @Test
+    void calculatorSaveReturnsToImportAfterLogin() throws Exception {
+        // 계산기 저장 카드 → 로그인 → 고른 요금제 그대로 저장 화면으로 돌아온다
+        Long planId = plans.findAllByActiveTrue().get(0).getId();
+        String target = "/my/subscriptions/import?planIds=" + planId;
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get(target).session(session)).andExpect(redirectedUrl("/login"));
+        mvc.perform(post("/local-test/login").with(csrf()).session(session))
+                .andExpect(redirectedUrl(target + "&continue")); // Spring Security가 저장한 요청 표시
+        mvc.perform(get(target).session(session)).andExpect(status().isOk());
+    }
+
+    @Test
     void demoDataCoversEveryFlow() throws Exception {
         // 서비스 찾기 → 가이드 → 계산기
         assertEquals(10, services.count());

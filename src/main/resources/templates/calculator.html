@@ -59,8 +59,19 @@
       <article><span>연간</span><strong id="result-year">0원</strong><small>선택한 요금제의 1년 비용</small></article>
       <article><span>하루 평균</span><strong id="result-day">0원</strong><small>연간 예상 비용 ÷ 365일</small></article>
     </div>
-    <div class="calc-save-action"><a class="calc-save-link" id="calc-save" href="#" hidden>선택한 구독을 내 구독에 저장 ↗</a></div>
+    <section class="calc-save-card" id="calc-save-card" aria-labelledby="calc-save-title" hidden>
+      <div class="calc-save-copy">
+        <h3 id="calc-save-title">계산한 구독 <span id="calc-save-count">0</span>개를 저장해 두세요</h3>
+        <ul>
+          <li>결제일 전에 알림을 받아 원하지 않는 결제를 막아요</li>
+          <li>다시 계산하지 않아도 월 합계와 예산을 계속 확인해요</li>
+          <li>이용 횟수를 기록하면 1회당 비용을 보여 드려요</li>
+        </ul>
+        <p class="calc-save-note" id="calc-save-skipped" hidden>원화 금액이 없는 요금제는 저장 화면에서 직접 추가할 수 있어요.</p>
+      </div>
+      <a class="btn btn-primary calc-save-button" id="calc-save" href="#" th:text="${signedIn} ? '내 구독에 저장' : '로그인하고 저장'">로그인하고 저장</a>
+    </section>
   </section>
 </main>
-<script defer th:src="@{/js/calculator.js(v=26)}"></script>
+<script defer th:src="@{/js/calculator.js(v=27)}"></script>
 </body></html>
