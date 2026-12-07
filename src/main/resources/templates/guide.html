@@ -4,10 +4,7 @@
 <body class="compact-page compact-guide guide-detail-page">
 <span hidden th:if="${_csrf != null}" th:text="${_csrf.token}"></span>
 <script th:if="${!steps.isEmpty()}" type="application/ld+json" th:inline="javascript">/*[[${howTo}]]*/</script>
-<header class="catalog-header guide-catalog-header">
-  <a class="catalog-brand" th:href="@{/services}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a th:href="@{/calculator}">구독료 계산</a><a th:href="@{/login}">로그인</a></nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('services')}"></header>
 
 <main class="guide-detail-wrap">
   <a class="guide-back" th:href="@{/services}">← 서비스 찾기</a>

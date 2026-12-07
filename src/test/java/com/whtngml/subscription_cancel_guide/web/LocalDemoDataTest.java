@@ -61,5 +61,9 @@ class LocalDemoDataTest {
         assertEquals(5, userSubscriptions.findAllByOwner_IdOrderByNextBillingDateAsc(ownerId).size());
         mvc.perform(get("/my/subscriptions").session(session)).andExpect(status().isOk())
                 .andExpect(content().string(containsString("ChatGPT Plus")));
+        // 로그인하면 상단 메뉴의 "로그인"이 "내 정보"로 바뀐다
+        mvc.perform(get("/guide/netflix").session(session))
+                .andExpect(content().string(containsString(">내 정보</a>")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString(">로그인</a>"))));
     }
 }

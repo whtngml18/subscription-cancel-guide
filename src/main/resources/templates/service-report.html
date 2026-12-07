@@ -2,14 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: noindexHead('서비스 추가 요청 | 구독 안내도')}"></head>
 <body class="compact-page compact-form catalog-page">
-<header class="catalog-header">
-  <a class="catalog-brand" th:href="@{/}"><span th:replace="~{fragments/layout :: brandMark}"></span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴">
-    <a th:href="@{/services}">서비스 찾기</a>
-    <a th:href="@{/my/subscriptions}">내 구독</a>
-    <a th:href="@{/calculator}">구독료 계산</a>
-  </nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('')}"></header>
 <main class="my-subscriptions-page">
   <section th:if="${reportReceived}">
     <h1>서비스 제보가 접수됐어요</h1>

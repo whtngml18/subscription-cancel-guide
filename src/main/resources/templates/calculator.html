@@ -2,10 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: pageHead('내 구독 계산기 | 구독 안내도','서비스와 요금제를 골라 월·연간 구독료를 계산하세요.','/calculator')}"></head>
 <body class="catalog-page calculator-screen">
-<header class="catalog-header">
-  <a class="catalog-brand" th:href="@{/services}"><span class="brand-mark material-symbols-rounded" aria-hidden="true">redo</span><span>구독 안내도</span></a>
-  <nav aria-label="주요 메뉴"><a th:href="@{/services}">서비스 찾기</a><a th:href="@{/my/subscriptions}">내 구독</a><a class="catalog-nav-box" th:href="@{/login}">로그인</a></nav>
-</header>
+<header th:replace="~{fragments/layout :: appHeader('calculator')}"></header>
 <main class="calculator-page-main">
   <header class="catalog-title calc-title">
     <div><h1>내 구독 계산기</h1><p>지금 쓰는 구독과 추가할 구독을 골라, 매달 얼마가 드는지 확인하세요.</p></div>

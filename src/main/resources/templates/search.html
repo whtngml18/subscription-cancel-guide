@@ -2,7 +2,7 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: noindexHead('\'' + ${keyword} + '\' 검색 결과 | 구독 해지 가이드')}"></head>
 <body class="compact-page">
-<header th:replace="~{fragments/layout :: siteHeader(true)}"></header>
+<header th:replace="~{fragments/layout :: appHeader('services')}"></header>
 
 <main class="wrap">
     <nav th:replace="~{fragments/layout :: breadcrumb(null, '검색 결과')}"></nav>
