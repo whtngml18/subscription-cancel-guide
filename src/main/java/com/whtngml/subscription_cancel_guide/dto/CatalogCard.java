@@ -8,7 +8,7 @@ import java.util.Locale;
 
 public record CatalogCard(Long id, String slug, String name, Long logoId, String brandColor,
                           String category, Difficulty difficulty, BigDecimal minMonthlyKrw,
-                          BigDecimal maxMonthlyKrw, String matchType) {
+                          BigDecimal maxMonthlyKrw, String matchType, boolean suggestion, int score) {
     public String priceLabel() {
         if (minMonthlyKrw == null) return "가격 확인 필요";
         var format = NumberFormat.getIntegerInstance(Locale.KOREA);

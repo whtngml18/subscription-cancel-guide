@@ -41,6 +41,7 @@ public class LocalDemoData implements ApplicationRunner {
     private final PaymentGuideRepository paymentGuides;
     private final SubmissionRepository submissions;
     private final ContactInquiryRepository contacts;
+    private final ServiceSearchAliasRepository searchAliases;
     private final UserSubscriptionService userSubscriptions;
     private final SubscriptionUsageRecordRepository usageRecords;
     private final NotificationDeliveryRepository deliveries;
@@ -88,6 +89,18 @@ public class LocalDemoData implements ApplicationRunner {
                 "YouTube 앱 프로필 > 구매 항목 및 멤버십에서 멤버십을 해지해요.");
         addPaymentGuide("coupang-wow", PaymentRoute.WEBSITE, GuideMode.REFUND, GuideDevice.DESKTOP, "PC에서 환불 요청",
                 "와우 멤버십을 해지한 뒤 혜택을 쓰지 않았다면 고객센터에 환불을 요청해요.");
+
+        // 검색 시연: 영어 이름·운영사 별칭 (오타·초성·한/영 자판 변환은 이름만으로도 동작)
+        addAlias("netflix", SearchAliasType.SERVICE_NAME, "Netflix");
+        addAlias("tving", SearchAliasType.SERVICE_NAME, "TVING");
+        addAlias("melon", SearchAliasType.COMPANY, "카카오엔터테인먼트");
+        addAlias("youtube-premium", SearchAliasType.SERVICE_NAME, "YouTube Premium");
+        addAlias("disney-plus", SearchAliasType.SERVICE_NAME, "Disney+");
+        addAlias("coupang-wow", SearchAliasType.COMPANY, "쿠팡");
+        addAlias("naver-plus", SearchAliasType.COMPANY, "네이버");
+        addAlias("chatgpt-plus", SearchAliasType.COMPANY, "OpenAI");
+        addAlias("baemin-club", SearchAliasType.COMPANY, "우아한형제들");
+        addAlias("spotify", SearchAliasType.SERVICE_NAME, "Spotify");
 
         // 2. 제보 → 관리자 검토 (대기 3개)
         submissions.save(new Submission("왓챠", "홈에서 오른쪽 위 프로필을 눌러요.\n멤버십 관리를 누르고 해지를 눌러요.",
@@ -161,6 +174,12 @@ public class LocalDemoData implements ApplicationRunner {
         PaymentGuide guide = new PaymentGuide(services.findBySlug(slug).orElseThrow());
         guide.update(route, mode, device, title, instructions, DEMO_CAUTION, null, LocalDate.now(SEOUL));
         paymentGuides.save(guide);
+    }
+
+    private void addAlias(String slug, SearchAliasType type, String value) {
+        ServiceSearchAlias alias = new ServiceSearchAlias(services.findBySlug(slug).orElseThrow());
+        alias.update(type, value);
+        searchAliases.save(alias);
     }
 
     private void addContact(ContactCategory category, String subject, String message, ContactStatus status) {

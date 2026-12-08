@@ -11,7 +11,10 @@ public record CatalogQuery(String q, String category, String sort) {
         q = q == null ? "" : q.strip();
         if (q.length() > 250) q = q.substring(0, 250);
         category = category == null ? "" : category.strip();
-        sort = sort != null && Set.of("name", "easy", "hard", "price-asc", "price-desc").contains(sort) ? sort : "name";
+        // 검색어가 있으면 기본은 관련도순(relevance), 없으면 가나다순
+        String defaultSort = q.isEmpty() ? "name" : "relevance";
+        sort = sort != null && Set.of("name", "easy", "hard", "price-asc", "price-desc", "relevance").contains(sort) ? sort : defaultSort;
+        if ("relevance".equals(sort) && q.isEmpty()) sort = "name";
         // 검색은 선택했던 카테고리와 관계없이 모든 서비스에서 찾는다.
         if (!q.isEmpty()) category = "";
     }
@@ -26,12 +29,13 @@ public record CatalogQuery(String q, String category, String sort) {
         return link("", slug, sort);
     }
 
-    // 값이 비었거나 기본 정렬(name)이면 주소에 넣지 않는다
+    // 값이 비었거나 기본 정렬(검색어 없으면 name, 있으면 relevance)이면 주소에 넣지 않는다
     private static String link(String q, String category, String sort) {
         List<String> parts = new ArrayList<>();
         if (!q.isEmpty()) parts.add("q=" + URLEncoder.encode(q, StandardCharsets.UTF_8));
         if (category != null && !category.isEmpty()) parts.add("category=" + URLEncoder.encode(category, StandardCharsets.UTF_8));
-        if (!"name".equals(sort)) parts.add("sort=" + sort);
+        String defaultSort = q.isEmpty() ? "name" : "relevance";
+        if (!defaultSort.equals(sort)) parts.add("sort=" + sort);
         return "/services" + (parts.isEmpty() ? "" : "?" + String.join("&", parts));
     }
 }
