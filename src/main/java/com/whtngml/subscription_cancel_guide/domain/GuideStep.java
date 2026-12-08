@@ -40,6 +40,10 @@ public class GuideStep {
     @Column(length = 300)
     private String otherMenus;
 
+    // 화면 명세(ScreenSpec JSON). 있으면 새 그림으로 그리고, 없거나 틀리면 위 값으로 지금 그림을 그린다
+    @Column(length = 4000)
+    private String screenSpecJson;
+
     public GuideStep(Subscription subscription, int stepOrder, String screenName,
                      String targetLabel, String position, String description, String otherMenus) {
         this.subscription = subscription;
@@ -59,6 +63,14 @@ public class GuideStep {
         this.position = position;
         this.description = description;
         this.otherMenus = otherMenus;
+    }
+
+    public void updateScreenSpec(String screenSpecJson) {
+        this.screenSpecJson = screenSpecJson == null || screenSpecJson.isBlank() ? null : screenSpecJson;
+    }
+
+    public com.whtngml.subscription_cancel_guide.dto.ScreenSpec getScreenSpec() {
+        return com.whtngml.subscription_cancel_guide.dto.ScreenSpec.readOrNull(screenSpecJson);
     }
 
     public List<PhoneRows.PhoneRow> getPhoneRows() {

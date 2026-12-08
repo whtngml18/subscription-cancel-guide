@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  화면 명세(ScreenSpec)로 그리는 안내 그림 (설계 2026-12-08-guide-picture-design.md 4장).
+  screen(spec, color): 기기 틀 + 위쪽 막대(뒤로가기·제목·오른쪽 버튼) + 3x3 칸의 부품 + 아래 탭 막대 + 확인 팝업.
+  누를 곳은 is-target으로 강조하고 글자 앞에 "> "를 붙인다. 그림 전체는 role="img"와 설명 한 문장으로 읽힌다.
+-->
+<div th:fragment="screen(spec, color)" class="screen-spec" th:classappend="'frame-' + ${spec.frameClass()} + ' type-' + ${#strings.toLowerCase(spec.screenType.name())}"
+     role="img" th:attr="aria-label=${spec.ariaLabel()}"
+     th:style="${#strings.isEmpty(color)} ? null : '--brand: ' + ${color}">
+    <span class="phone-example-label" aria-hidden="true">안내용 예시 · 실제 화면과 다를 수 있어요</span>
+    <div class="screen-device" aria-hidden="true">
+        <div class="screen-header">
+            <span class="screen-back" th:if="${spec.header.back}">‹</span>
+            <strong class="screen-title" th:text="${spec.header.title}">화면</strong>
+            <span class="screen-actions">
+                <span th:each="action : ${spec.header.actions}" class="screen-action" th:classappend="${action.target} ? 'is-target'"
+                      th:text="${action.target} ? '> ' + ${action.label} : ${action.label}">버튼</span>
+            </span>
+        </div>
+        <div class="screen-body">
+            <div class="screen-row" th:each="row : ${spec.grid()}">
+                <div class="screen-cell" th:each="cell : ${row}">
+                    <span th:each="part : ${cell}" class="screen-part" th:classappend="'part-' + ${part.kindClass()} + (${part.target} ? ' is-target' : '')"
+                          th:text="${part.target} ? '> ' + ${part.label} : ${part.label}">메뉴</span>
+                </div>
+            </div>
+        </div>
+        <div class="screen-tabs" th:if="${spec.tabBar != null and !spec.tabBar.items.isEmpty()}">
+            <span th:each="item : ${spec.tabBar.items}" class="screen-tab"
+                  th:classappend="(${item == spec.tabBar.active} ? 'is-active' : '') + (${item == spec.tabBar.target} ? ' is-target' : '')"
+                  th:text="${item == spec.tabBar.target} ? '> ' + ${item} : ${item}">탭</span>
+        </div>
+        <div class="screen-dialog" th:if="${spec.dialog != null}">
+            <strong th:if="${spec.dialog.title != null}" th:text="${spec.dialog.title}">팝업 제목</strong>
+            <p th:if="${spec.dialog.message != null}" th:text="${spec.dialog.message}">설명</p>
+            <span class="screen-dialog-buttons">
+                <span th:each="button : ${spec.dialog.buttons}" class="screen-dialog-button" th:classappend="${button == spec.dialog.target} ? 'is-target'"
+                      th:text="${button == spec.dialog.target} ? '> ' + ${button} : ${button}">확인</span>
+            </span>
+        </div>
+    </div>
+</div>
+</body>
+</html>

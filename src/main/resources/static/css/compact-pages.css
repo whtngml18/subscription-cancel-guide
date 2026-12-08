@@ -560,3 +560,48 @@
 /* 검색 누락 관리 (이슈 #81) */
 .compact-admin .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .compact-admin .inline-form { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
+
+/* ---------- 화면 명세 그림 (fragments/screen, 이슈 #89) ---------- */
+.steps .screen-spec { grid-column: 2; position: relative; margin: 6px 0 0; }
+.screen-spec .phone-example-label { display: block; margin-bottom: 6px; color: #756b7b; font-size: var(--text-label); font-weight: 600; }
+.screen-spec .screen-device { position: relative; display: flex; flex-direction: column; width: min(100%, 320px); min-height: 440px; overflow: hidden;
+  border: 10px solid #2b2430; border-radius: 34px; background: #fff; box-shadow: 0 6px 18px rgba(50, 30, 72, .08); }
+.screen-spec.frame-phone_android .screen-device { border-radius: 26px; }
+.screen-spec.frame-phone_ios .screen-device::before { content: ""; align-self: center; width: 84px; height: 20px; margin-top: 6px; border-radius: 999px; background: #2b2430; }
+.screen-spec.frame-tablet .screen-device { width: min(100%, 460px); min-height: 340px; border-radius: 22px; }
+.screen-spec.frame-pc_web .screen-device { width: min(100%, 640px); min-height: 320px; border: 1px solid #d9d5df; border-radius: 10px; }
+.screen-spec.frame-pc_web .screen-device::before { content: "●  ●  ●"; padding: 6px 12px; border-bottom: 1px solid #eee9f0; background: #f6f4f8; color: #c9c2cf; font-size: 9px; letter-spacing: 2px; }
+.screen-spec .screen-header { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 14px; border-bottom: 1px solid #eee9f0; }
+.screen-spec .screen-back { color: #51485a; font-size: 22px; line-height: 1; }
+.screen-spec .screen-title { flex: 1; overflow: hidden; color: #321e48; font-size: var(--text-body); text-overflow: ellipsis; white-space: nowrap; }
+.screen-spec .screen-actions { display: flex; gap: 6px; }
+.screen-spec .screen-action { padding: 4px 8px; border: 1px solid #e8e1ee; border-radius: 999px; color: #51485a; font-size: var(--text-label); white-space: nowrap; }
+.screen-spec .screen-body { display: grid; flex: 1; grid-template-rows: repeat(3, auto); align-content: space-between; gap: 10px; padding: 14px; }
+.screen-spec .screen-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; min-height: 52px; }
+.screen-spec .screen-cell { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.screen-spec .screen-cell:has(.part-row, .part-toggle, .part-text) { grid-column: 1 / -1; }
+.screen-spec .screen-part { overflow: hidden; color: #51485a; font-size: var(--text-sub); text-overflow: ellipsis; white-space: nowrap; }
+.screen-spec .part-row { padding: 10px 12px; border-radius: 10px; background: #f6f4f8; }
+.screen-spec .part-toggle { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 10px; background: #f6f4f8; }
+.screen-spec .part-toggle::after { content: ""; width: 30px; height: 16px; border-radius: 999px; background: #c9c2cf; }
+.screen-spec .part-button { padding: 10px 12px; border-radius: 10px; background: #321e48; color: #fff; text-align: center; font-weight: 700; }
+.screen-spec .part-link { color: #43637e; text-decoration: underline; }
+.screen-spec .part-text { color: #756b7b; font-size: var(--text-label); }
+.screen-spec .screen-tabs { display: flex; justify-content: space-around; padding: 10px 6px; border-top: 1px solid #eee9f0; }
+.screen-spec .screen-tab { color: #756b7b; font-size: var(--text-label); }
+.screen-spec .screen-tab.is-active { color: #321e48; font-weight: 700; }
+.screen-spec .screen-dialog { position: absolute; inset: auto 14px 40%; display: grid; gap: 8px; padding: 16px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgba(43, 36, 48, .25); }
+.screen-spec .screen-dialog strong { color: #321e48; font-size: var(--text-body); }
+.screen-spec .screen-dialog p { margin: 0; color: #51485a; font-size: var(--text-sub); }
+.screen-spec .screen-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.screen-spec .screen-dialog-button { padding: 6px 12px; color: #43637e; font-size: var(--text-sub); font-weight: 700; }
+/* 누를 곳: 지금 그림과 같은 민트 바탕 + 진한 테두리 */
+.screen-spec .is-target { outline: 2px solid #321e48; outline-offset: 1px; background: #d9fff4; color: #321e48; font-weight: 750; }
+.screen-spec .part-button.is-target { background: #d9fff4; color: #321e48; }
+/* 버튼은 이름이 잘리지 않게 그 줄 전체를 쓰고 가운데에 둔다. 부품이 적은 화면은 덜 비어 보이게 높이를 줄인다 */
+.screen-spec .screen-cell:has(.part-button) { grid-column: 1 / -1; align-items: center; }
+.screen-spec .part-button { min-width: 60%; white-space: normal; }
+.screen-spec .screen-device { min-height: 360px; }
+.screen-spec .screen-row { min-height: 40px; }
+/* 팝업이 떠 있으면 뒤 화면을 흐리게 해 팝업이 앞에 있음을 보여 준다 */
+.screen-spec .screen-device:has(.screen-dialog) :is(.screen-header, .screen-body, .screen-tabs) { opacity: .45; }
