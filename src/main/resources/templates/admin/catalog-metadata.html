@@ -35,15 +35,19 @@
         <h2>검색 가능한 이름과 결제 표기</h2>
         <p>서비스 이름, 영문 이름, 영수증의 가맹점명, 결제대행사명, 공식 도메인을 등록하세요. 같은 결제 표기를 여러 서비스에 등록하면 후보를 함께 보여줘요.</p>
         <div id="alias-rows">
-            <fieldset th:each="alias, row : *{aliases}" data-row="aliases" class="admin-repeat-fields">
-                <legend>검색 표기</legend>
+            <fieldset th:each="alias, row : *{aliases}" data-row="aliases" class="admin-repeat-fields" th:classappend="${alias.suggested} ? 'is-suggested'">
+                <legend th:text="${alias.suggested} ? 'AI 후보 · 확인 필요' : '검색 표기'">검색 표기</legend>
                 <input type="hidden" th:field="*{aliases[__${row.index}__].id}">
+                <input type="hidden" th:field="*{aliases[__${row.index}__].suggested}">
+                <label th:if="${alias.suggested}"><input type="checkbox" th:field="*{aliases[__${row.index}__].accepted}"> 추가 (맞는 이름인지 확인했어요)</label>
                 <label>유형 <select th:field="*{aliases[__${row.index}__].type}"><option th:each="type : ${aliasTypes}" th:value="${type}" th:text="${type.label}"></option></select></label>
                 <label>이름 또는 사이트 주소 <input th:field="*{aliases[__${row.index}__].value}" maxlength="250"></label>
                 <button type="button" class="btn btn-secondary" data-remove>이 검색 표기 제거</button>
             </fieldset>
         </div>
         <button type="button" class="btn btn-secondary" id="add-alias">+ 검색 표기 추가</button>
+        <a class="btn btn-secondary" th:if="${aiAliasAvailable}" th:href="@{/admin/guides/{id}/catalog(id=${subscription.id},suggest=1)}">AI로 별칭 후보 받기</a>
+        <p class="field-help" th:if="${aiAliasAvailable}">AI가 영어 이름·운영사·앱 이름·예전 이름 후보를 제안해요. 틀릴 수 있으니 "추가"를 체크한 후보만 저장돼요. 저장하지 않은 입력은 사라지니 먼저 저장해 주세요.</p>
         <p class="field-help">제거한 항목은 저장할 때 삭제돼요. 빈 항목은 저장하지 않아요.</p>
         <button class="btn btn-primary" type="submit">저장</button>
     </form>

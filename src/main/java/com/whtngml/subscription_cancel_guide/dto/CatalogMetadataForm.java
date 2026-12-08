@@ -67,6 +67,9 @@ public class CatalogMetadataForm {
         private SearchAliasType type = SearchAliasType.SERVICE_NAME;
         @Size(max = 250)
         private String value = "";
+        /** AI가 제안한 후보 줄인지. 후보는 관리자가 accepted를 체크해야 저장된다 */
+        private boolean suggested;
+        private boolean accepted;
 
         public boolean isEmpty() {
             return id == null && (value == null || value.isBlank());
