@@ -15,4 +15,19 @@
     <a th:if="${guide.officialUrl != null}" th:href="${guide.officialUrl}" target="_blank" rel="noopener noreferrer">공식 안내 페이지 ↗</a>
   </div>
 </article>
+<!-- 결제처 공통 안내 (PlatformRouteGuides): 서비스별 안내가 없을 때 모든 서비스에 같은 단계로 보여 준다 -->
+<article th:fragment="common(common, color)" class="guide-recorded guide-common">
+  <p class="guide-device-label" th:text="${common.deviceLabel} + ' · 모든 서비스 공통'">안드로이드 · 모든 서비스 공통</p>
+  <h3 th:text="${common.title}">공통 안내 제목</h3>
+  <ol class="guide-instruction-list"><li th:each="line : ${common.instructions}" th:text="${line}">안내 단계</li></ol>
+  <details class="guide-illustrations" th:attr="data-guide-device='ANDROID'">
+    <summary>단계별 안내 그림 보기</summary>
+    <ol th:replace="~{fragments/steps :: stepList(${common.steps}, ${color})}"></ol>
+  </details>
+  <p class="guide-inline-caution" th:text="${common.caution}">주의사항</p>
+  <div class="guide-source-line">
+    <span th:text="'공식 안내 확인 ' + ${#temporals.format(common.verifiedAt, 'yyyy.M.d')}">공식 안내 확인일</span>
+    <a th:href="${common.officialUrl}" target="_blank" rel="noopener noreferrer">공식 안내 페이지 ↗</a>
+  </div>
+</article>
 </body></html>
