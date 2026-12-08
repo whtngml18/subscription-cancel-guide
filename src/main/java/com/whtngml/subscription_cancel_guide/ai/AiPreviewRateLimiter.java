@@ -10,7 +10,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 
-// 누구나 누를 수 있는 AI 미리보기 버튼으로 크레딧이 바닥나지 않게, IP 하나당 1시간에 10번까지만 허용한다
+// IP 하나당 1시간에 10번까지만 허용하는 횟수 제한. 지금은 제보 제출(SubmitRateLimiter)에서 쓴다 (AI 미리보기는 2026-12-08에 없앰)
 @Component
 public class AiPreviewRateLimiter {
 

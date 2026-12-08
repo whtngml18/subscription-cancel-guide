@@ -1,5 +1,6 @@
 package com.whtngml.subscription_cancel_guide.controller;
 
+import com.whtngml.subscription_cancel_guide.ai.StepParseException;
 import com.whtngml.subscription_cancel_guide.domain.IconImage;
 import com.whtngml.subscription_cancel_guide.domain.Submission;
 import com.whtngml.subscription_cancel_guide.domain.SubmissionScreenshot;
@@ -140,6 +141,23 @@ public class AdminSubmissionController {
                 : "제보를 승인했어요. 제보 원문을 보고 해지 단계를 확인해 주세요.";
     }
 
+    // ---------- 안내 그림 만들기 (AI) ----------
+
+    @PostMapping("/{id}/ai-steps")
+    public String generatePicture(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        if (!submissionService.pictureAvailable()) {
+            redirectAttributes.addFlashAttribute("error", "AI 연결이 설정되지 않아 그림을 만들 수 없어요. 단계를 직접 입력해 주세요.");
+        } else {
+            try {
+                submissionService.generatePicture(id);
+                redirectAttributes.addFlashAttribute("message", "단계와 안내 그림을 만들었어요. 제보 원문과 맞는지 확인해 주세요.");
+            } catch (StepParseException e) {
+                redirectAttributes.addFlashAttribute("error", e.getMessage());
+            }
+        }
+        return "redirect:/admin/submissions/" + id;
+    }
+
     // ---------- 반려 ----------
 
     @PostMapping("/{id}/reject")
@@ -155,6 +173,7 @@ public class AdminSubmissionController {
         model.addAttribute("reviewSteps", reviewSteps);
         model.addAttribute("aiSteps", reviewSteps.stream().map(AiStep::toForm).toList());
         model.addAttribute("screenshotOrders", submissionService.getScreenshotOrders(submission.getId()));
+        model.addAttribute("pictureAvailable", submissionService.pictureAvailable());
         model.addAttribute("sameName", submissionService.findSameNameSubscription(submission).orElse(null));
         model.addAttribute("categories", categoryRepository.findAll(Sort.by("id")));
         return "admin/submission";
