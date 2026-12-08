@@ -556,3 +556,7 @@
 /* 검색 결과 카드의 일치 이유 (이슈 #79) */
 .service-directory .catalog-card-match { display: block; overflow: hidden; color: #43637e; font-size: var(--text-label); text-overflow: ellipsis; white-space: nowrap; }
 .service-directory .catalog-card-match.is-suggestion { color: #9a3412; }
+
+/* 검색 누락 관리 (이슈 #81) */
+.compact-admin .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.compact-admin .inline-form { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
