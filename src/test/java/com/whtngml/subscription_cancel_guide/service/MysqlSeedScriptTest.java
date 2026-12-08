@@ -9,6 +9,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -47,16 +53,39 @@ class MysqlSeedScriptTest {
         }
     }
 
+    @Test
+    void alterStatementsRunOnMysqlCompatibleDatabase() throws IOException, SQLException {
+        // ALTER는 실행하는 순간 트랜잭션을 확정하므로 위 테스트에서 빼고, 일회용 H2(MySQL 호환 모드)에서 문법만 검사한다.
+        // 앱이 켜질 때마다 실행되므로 두 번 실행해도 되어야 하고, 바꾼 뒤에는 새 별칭 종류(긴 이름)를 저장할 수 있어야 한다.
+        try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:seed-alter;MODE=MySQL");
+             Statement sql = connection.createStatement()) {
+            sql.execute("CREATE TABLE service_search_alias (id BIGINT PRIMARY KEY, type VARCHAR(10) NOT NULL)");
+            for (String statement : statements()) {
+                if (isAlter(statement)) {
+                    sql.execute(statement);
+                    sql.execute(statement);
+                }
+            }
+            sql.execute("INSERT INTO service_search_alias VALUES (1, 'PAYMENT_PROVIDER')");
+        }
+    }
+
     private void runSeed(String suffix) throws IOException {
+        for (String statement : statements()) {
+            if (!isAlter(statement)) jdbc.update(statement + suffix);
+        }
+    }
+
+    private static boolean isAlter(String statement) {
+        return statement.strip().toUpperCase().startsWith("ALTER");
+    }
+
+    // 주석 줄을 빼고 ;로 나눈다 (이 파일의 값에는 ;가 없다)
+    private static List<String> statements() throws IOException {
         String script = new ClassPathResource("data-mysql.sql").getContentAsString(StandardCharsets.UTF_8);
-        // 주석 줄을 빼고 ;로 나눈다 (이 파일의 값에는 ;가 없다)
         String withoutComments = script.lines().filter(line -> !line.strip().startsWith("--"))
                 .collect(Collectors.joining("\n"));
-        for (String statement : withoutComments.split(";")) {
-            if (!statement.isBlank()) {
-                jdbc.update(statement + suffix);
-            }
-        }
+        return Arrays.stream(withoutComments.split(";")).filter(statement -> !statement.isBlank()).toList();
     }
 
     private int count(String table) {

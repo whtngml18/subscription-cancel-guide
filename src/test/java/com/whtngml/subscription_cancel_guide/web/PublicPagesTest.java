@@ -110,11 +110,11 @@ class PublicPagesTest {
 
     @Test
     void searchEscapesKeyword() throws Exception {
-        mvc.perform(get("/search").param("q", "<script>x</script>")).andExpect(status().isOk())
+        // 예전 /search 는 서비스 찾기로 보내고, 서비스 찾기는 검색어를 그대로 출력하지 않는다
+        mvc.perform(get("/search").param("q", "<script>x</script>")).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/services").param("q", "<script>x</script>")).andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("<script>x</script>"))))
-                .andExpect(content().string(containsString("&lt;script&gt;")))
-                .andExpect(content().string(containsString("가이드가 아직 없어요")))
-                .andExpect(content().string(containsString("/submit?name=")));
+                .andExpect(content().string(containsString("검색 결과가 없어요")));
     }
 
     @Test
@@ -286,7 +286,7 @@ class PublicPagesTest {
     @Test
     void publicPagesShareOneHeader() throws Exception {
         // 예전 상단 메뉴(site-header)를 쓰던 화면까지 모두 공통 메뉴를 쓴다
-        for (String path : new String[]{"/", "/services", "/search?q=넷플릭스", "/guide/netflix", "/calculator", "/submit", "/faq", "/login"}) {
+        for (String path : new String[]{"/", "/services", "/services?q=넷플릭스", "/guide/netflix", "/calculator", "/submit", "/faq", "/login"}) {
             mvc.perform(get(path)).andExpect(status().isOk())
                     .andExpect(content().string(containsString("catalog-header app-header")))
                     .andExpect(content().string(containsString(">로그인</a>")))

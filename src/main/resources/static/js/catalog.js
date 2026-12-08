@@ -40,6 +40,9 @@
     }
   }
 
+  // 사용자가 정렬 태그를 직접 고른 경우에만 정렬값을 보낸다. 고르지 않았으면 서버 기본값(검색어가 있으면 관련도순)을 쓴다
+  let sortChosen = new URL(location.href).searchParams.has('sort');
+
   function searchTarget() {
     const target = new URL(form.action);
     const q = input.value.trim();
@@ -48,7 +51,7 @@
       const category = new URL(location.href).searchParams.get('category');
       if (category) target.searchParams.set('category', category);
     }
-    target.searchParams.set('sort', form.elements.sort.value);
+    if (!q || sortChosen) target.searchParams.set('sort', form.elements.sort.value);
     return target;
   }
 
@@ -71,6 +74,7 @@
       input.value = '';
       target.searchParams.set('sort', form.elements.sort.value);
     } else {
+      sortChosen = true;
       const q = input.value.trim();
       if (q) {
         target.searchParams.set('q', q);

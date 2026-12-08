@@ -51,3 +51,7 @@ FROM (
 ) AS st
 JOIN subscription sub ON sub.slug = st.slug
 WHERE NOT EXISTS (SELECT 1 FROM guide_step);
+
+-- 검색 별칭 종류 칸을 문자 칸으로 맞춘다 (이슈 #79). MySQL에서 Hibernate가 enum 칸을 enum('SERVICE_NAME',…)으로 만들었다면
+-- 새 종류(COMPANY 운영사)를 저장할 수 없으므로 VARCHAR로 바꾼다. 이미 VARCHAR면 바뀌는 것이 없다.
+ALTER TABLE service_search_alias MODIFY COLUMN type VARCHAR(20) NOT NULL;

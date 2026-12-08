@@ -15,14 +15,14 @@ public class CatalogController {
     @GetMapping("/services")
     public String services(@RequestParam(defaultValue = "") String q,
                            @RequestParam(defaultValue = "") String category,
-                           @RequestParam(defaultValue = "name") String sort, Model model) {
+                           @RequestParam(required = false) String sort, Model model) {
         fill(model, new CatalogQuery(q, category, sort));
         return "services";
     }
     @GetMapping("/services/cards")
     public String cards(@RequestParam(defaultValue = "") String q,
                         @RequestParam(defaultValue = "") String category,
-                        @RequestParam(defaultValue = "name") String sort, Model model) {
+                        @RequestParam(required = false) String sort, Model model) {
         fill(model, new CatalogQuery(q, category, sort));
         return "fragments/catalog :: cards";
     }

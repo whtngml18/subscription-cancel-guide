@@ -552,3 +552,7 @@
   .calculator-screen .calc-categories li { grid-template-columns: 80px minmax(0, 1fr); }
   .calculator-screen .calc-categories li strong { grid-column: 1 / -1; text-align: left; }
 }
+
+/* 검색 결과 카드의 일치 이유 (이슈 #79) */
+.service-directory .catalog-card-match { display: block; overflow: hidden; color: #43637e; font-size: var(--text-label); text-overflow: ellipsis; white-space: nowrap; }
+.service-directory .catalog-card-match.is-suggestion { color: #9a3412; }
