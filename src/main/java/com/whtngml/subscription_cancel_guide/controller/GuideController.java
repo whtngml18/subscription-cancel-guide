@@ -1,5 +1,7 @@
 package com.whtngml.subscription_cancel_guide.controller;
 
+import com.whtngml.subscription_cancel_guide.service.PlatformRouteGuides;
+
 import com.whtngml.subscription_cancel_guide.domain.GuideStep;
 import com.whtngml.subscription_cancel_guide.domain.GuideDevice;
 import com.whtngml.subscription_cancel_guide.domain.PaymentRoute;
@@ -30,6 +32,7 @@ import java.util.EnumMap;
 @RequiredArgsConstructor
 public class GuideController {
 
+    private final PlatformRouteGuides platformRouteGuides;
     private final SubscriptionRepository subscriptionRepository;
     private final GuideStepRepository guideStepRepository;
     private final FeedbackService feedbackService;
@@ -62,7 +65,16 @@ public class GuideController {
         model.addAttribute("legacyWebsiteStepsVisible", !steps.isEmpty() && cancelGuides.stream().noneMatch(guide ->
                 guide.getRoute() == PaymentRoute.WEBSITE
                         && (guide.getDevice() == GuideDevice.ANY || guide.getDevice() == GuideDevice.DESKTOP)));
-        model.addAttribute("cancelGuideAvailability", guideAvailability(cancelGuides));
+        // 서비스별 안내가 없는 결제처는 공통 안내(예: Google Play)로 채운다
+        Map<PaymentRoute, PlatformRouteGuides.CommonGuide> commonCancelGuides = new EnumMap<>(PaymentRoute.class);
+        for (PaymentRoute route : PaymentRoute.values()) {
+            if (cancelGuides.stream().anyMatch(guide -> guide.getRoute() == route)) continue;
+            platformRouteGuides.cancelGuide(route, subscription.getName()).ifPresent(common -> commonCancelGuides.put(route, common));
+        }
+        model.addAttribute("commonCancelGuides", commonCancelGuides);
+        Map<PaymentRoute, Boolean> cancelAvailability = guideAvailability(cancelGuides);
+        commonCancelGuides.keySet().forEach(route -> cancelAvailability.put(route, true));
+        model.addAttribute("cancelGuideAvailability", cancelAvailability);
         model.addAttribute("refundGuideAvailability", guideAvailability(refundGuides));
         return "guide";
     }

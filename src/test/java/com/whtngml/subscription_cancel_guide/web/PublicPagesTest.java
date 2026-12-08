@@ -190,7 +190,9 @@ class PublicPagesTest {
     void guideWithoutSteps() throws Exception {
         mvc.perform(get("/guide/tving")).andExpect(status().isOk())
                 .andExpect(content().string(containsString("이 결제 경로의 해지 안내를 준비하고 있어요")))
-                .andExpect(content().string(not(containsString("class=\"steps\""))))
+                // 자체 단계가 없으면 웹사이트 해지 단계는 없다 (Google Play 칸에는 결제처 공통 단계가 보인다)
+                .andExpect(content().string(not(containsString("웹사이트 해지 단계"))))
+                .andExpect(content().string(containsString("모든 서비스 공통")))
                 .andExpect(content().string(not(containsString("application/ld+json"))));
     }
 

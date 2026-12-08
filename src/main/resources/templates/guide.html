@@ -59,6 +59,10 @@
               <article th:replace="~{fragments/payment-guide :: record(${guide}, ${paymentGuideIllustrations.get(guide.id)}, ${subscription.brandColor})}"></article>
             </th:block>
           </th:block>
+          <!-- th:replace가 th:if보다 먼저 처리되므로 조건은 바깥 블록에 둔다 -->
+          <th:block th:if="${commonCancelGuides.get(route) != null}">
+            <article th:replace="~{fragments/payment-guide :: common(${commonCancelGuides.get(route)}, ${subscription.brandColor})}"></article>
+          </th:block>
           <div class="guide-recorded guide-step-record" th:if="${route.name() == 'WEBSITE' and legacyWebsiteStepsVisible}">
             <p class="guide-device-label">웹사이트</p>
             <h3 th:text="${subscription.name} + ' 웹사이트 해지 단계'">서비스 웹사이트 해지 단계</h3>
