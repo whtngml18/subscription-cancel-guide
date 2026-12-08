@@ -82,7 +82,7 @@ public class CatalogMetadataService {
         var aliasIds = new HashSet<Long>();
         var values = new HashSet<String>();
         for (var row : form.getAliases()) {
-            if (row.isEmpty()) continue;
+            if (row.isEmpty() || (row.isSuggested() && !row.isAccepted())) continue;
             ServiceSearchAlias alias = row.getId() == null ? new ServiceSearchAlias(subscription) : oldAliases.get(row.getId());
             if (alias == null || (row.getId() != null && !aliasIds.add(row.getId()))) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
             String value = row.getType() == SearchAliasType.DOMAIN ? CatalogDomain.host(row.getValue()) : row.getValue().strip();
