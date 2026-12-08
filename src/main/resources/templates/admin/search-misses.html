@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: adminHead('검색 누락 | 구독 안내도')}"></head>
+<body class="compact-page compact-admin compact-wide">
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+<main class="wrap-wide">
+    <div class="page-bar">
+        <h1>검색 누락</h1>
+        <a class="btn btn-secondary btn-sm" th:href="@{/admin}">관리 홈</a>
+    </div>
+    <p class="muted">사용자가 검색했지만 결과가 없었던 검색어예요. 많이 나온 순으로 100개까지 보여요. 검색어와 횟수만 저장하고 누가 검색했는지는 저장하지 않아요.</p>
+    <p class="flash" th:if="${message}" th:text="${message}" role="status">처리했어요.</p>
+    <p class="muted" th:if="${misses.isEmpty()}">아직 기록된 검색어가 없어요.</p>
+    <div class="table-wrap" th:unless="${misses.isEmpty()}">
+        <table class="admin-table">
+            <thead>
+            <tr><th>검색어</th><th>횟수</th><th>마지막 검색</th><th>별칭으로 추가</th><th></th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="miss : ${misses}">
+                <td th:text="${miss.sample}">검색어</td>
+                <td th:text="${miss.count}">1</td>
+                <td th:text="${#temporals.format(miss.lastSeenAt, 'yyyy.MM.dd HH:mm')}">날짜</td>
+                <td>
+                    <form class="inline-form" th:action="@{/admin/search-misses/{id}/alias(id=${miss.id})}" method="post">
+                        <label class="visually-hidden" th:for="'service-' + ${miss.id}">서비스</label>
+                        <select th:id="'service-' + ${miss.id}" name="subscriptionId" required>
+                            <option value="">서비스 선택</option>
+                            <option th:each="service : ${services}" th:value="${service.id}" th:text="${service.name}">서비스</option>
+                        </select>
+                        <label class="visually-hidden" th:for="'type-' + ${miss.id}">별칭 종류</label>
+                        <select th:id="'type-' + ${miss.id}" name="type">
+                            <option th:each="type : ${aliasTypes}" th:value="${type}" th:text="${type.label}">다른 이름</option>
+                        </select>
+                        <button class="btn btn-secondary btn-sm" type="submit">추가</button>
+                    </form>
+                </td>
+                <td class="admin-actions">
+                    <a class="btn btn-secondary btn-sm" th:href="@{/admin/guides/new(name=${miss.sample})}">새 서비스 등록</a>
+                    <form class="inline-form" th:action="@{/admin/search-misses/{id}/delete(id=${miss.id})}" method="post">
+                        <button class="btn btn-danger btn-sm" type="submit">지우기</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

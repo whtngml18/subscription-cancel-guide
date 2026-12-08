@@ -16,13 +16,15 @@
     });
   };
 
-  async function update(target, historyMode) {
+  async function update(target, historyMode, record = false) {
     clearTimeout(timer);
     controller?.abort();
     const request = new AbortController();
     controller = request;
     const fragment = new URL('/services/cards', target);
     fragment.search = target.search;
+    // Enter로 확정한 검색만 결과 0건 기록 대상 (주소창에는 넣지 않는다)
+    if (record) fragment.searchParams.set('record', '1');
     results.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(fragment, {signal: request.signal});
@@ -62,7 +64,7 @@
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    update(searchTarget(), 'pushState');
+    update(searchTarget(), 'pushState', true);
   });
 
   document.querySelector('.catalog-shell').addEventListener('click', event => {

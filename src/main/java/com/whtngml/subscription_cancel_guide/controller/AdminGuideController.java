@@ -67,8 +67,11 @@ public class AdminGuideController {
     // ---------- 서비스 등록 ----------
 
     @GetMapping("/new")
-    public String newSubscriptionForm(Model model) {
-        model.addAttribute("form", new SubscriptionForm());
+    public String newSubscriptionForm(@RequestParam(required = false) String name, Model model) {
+        // 검색 누락 화면의 "새 서비스 등록"에서 오면 검색어를 이름 칸에 미리 채운다
+        SubscriptionForm form = new SubscriptionForm();
+        if (name != null && !name.isBlank()) form.setName(name.strip());
+        model.addAttribute("form", form);
         return showSubscriptionForm(null, model);
     }
 
