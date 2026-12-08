@@ -27,7 +27,7 @@ final class SubmissionMultipartLimitFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         return !"POST".equals(request.getMethod())
-                || !("/submit".equals(path) || "/submit/preview".equals(path))
+                || !"/submit".equals(path)
                 || !resolver.isMultipart(request)
                 || WebUtils.getNativeRequest(request, MultipartHttpServletRequest.class) != null;
     }

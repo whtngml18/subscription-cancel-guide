@@ -99,8 +99,8 @@
             <ul class="screenshot-help">
                 <li>절차와 관련된 화면만 캡처해 주세요.</li>
                 <li>이름, 이메일, 전화번호, 카드 번호는 가려 주세요.</li>
-                <li th:if="${aiAvailable}" th:text="${'AI 미리보기를 사용하면 작성한 단계와 첨부한 캡처가 분석을 위해 ' + aiProviderName + '에 전송돼요.'}">
-                    AI 미리보기를 사용하면 작성한 단계와 첨부한 캡처가 분석을 위해 Google Gemini에 전송돼요.
+                <li th:if="${aiAvailable}" th:text="${'관리자가 검토할 때 안내 그림을 만들기 위해 작성한 단계와 첨부한 캡처를 ' + aiProviderName + '에 보낼 수 있어요.'}">
+                    관리자가 검토할 때 안내 그림을 만들기 위해 작성한 단계와 첨부한 캡처를 Google Gemini에 보낼 수 있어요.
                 </li>
                 <li>사이트에 제출된 캡처는 검토가 끝나거나 30일이 지나면 지워져요.</li>
             </ul>
@@ -146,33 +146,19 @@
             </div>
         </details>
 
-        <input type="hidden" id="aiStepsJson" th:field="*{aiStepsJson}">
+        <div class="notice" role="alert" th:if="${uploadError != null}" th:text="${uploadError}">업로드 오류</div>
+        <div class="notice" role="alert" th:if="${submitError != null}" th:text="${submitError}">제출 오류</div>
 
-        <p class="field-help" id="previewStatus" role="status"></p>
-        <div id="aiPreviewResponse" aria-live="polite">
-            <div class="notice" role="alert" th:if="${uploadError != null}" th:text="${uploadError}">업로드 오류</div>
-            <div class="notice" role="alert" th:if="${aiError != null}" th:text="${aiError}">AI 오류</div>
-
-            <section id="aiPreview" class="guide-illustrations" th:if="${aiSteps != null}"
-                     th:attr="data-guide-device=*{guideDevice != null ? guideDevice.name() : 'ANY'}">
-                <h2>단계와 안내 그림 미리보기</h2>
-                <p class="muted">메뉴 이름과 강조 위치가 실제 절차와 맞는지 확인해 주세요. 수정이 필요하면 글을 고치고 다시 미리보기를 할 수 있어요.</p>
-                <ol th:replace="~{fragments/steps :: stepList(${aiSteps}, null)}"></ol>
-            </section>
-        </div>
-
-        <p class="field-help" th:unless="${aiAvailable}">지금은 AI 미리보기를 쓸 수 없어요. 작성한 단계는 그대로 제보할 수 있어요.</p>
+        <p class="field-help">보내 주신 글은 관리자가 확인하고, 화면을 보여 주는 안내 그림을 만들어 함께 올려요.</p>
         <div class="btn-row">
-            <button id="sendSubmission" class="btn btn-primary" type="submit" th:text="*{aiStepsJson != null} ? '이대로 제출하기' : '제출하기'">제출하기</button>
-            <button id="previewSubmission" class="btn btn-secondary" type="submit" th:formaction="@{/submit/preview}"
-                    th:if="${aiAvailable}">AI 안내 그림 미리보기</button>
+            <button id="sendSubmission" class="btn btn-primary" type="submit">제출하기</button>
         </div>
     </form>
 </main>
 
 <footer th:replace="~{fragments/layout :: siteFooter}"></footer>
 
-<script th:src="@{/js/submit-guide.js(v=29)}" defer></script>
+<script th:src="@{/js/submit-guide.js(v=30)}" defer></script>
 
 </body>
 </html>

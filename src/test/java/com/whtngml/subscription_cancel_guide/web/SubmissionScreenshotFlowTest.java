@@ -41,8 +41,16 @@ class SubmissionScreenshotFlowTest {
                                 "position":"middle","image":2,"note":"캡처에는 관리 메뉴로 표시"}]}
                                 """).with(csrf()))
                 .andExpect(redirectedUrl("/submit/done"));
-        var id = submissions.findAll().stream().filter(s -> s.getServiceName().equals("캡처 서비스"))
-                .findFirst().orElseThrow().getId();
+        var submission = submissions.findAll().stream().filter(s -> s.getServiceName().equals("캡처 서비스"))
+                .findFirst().orElseThrow();
+        var id = submission.getId();
+        // 사용자가 보낸 AI 단계는 무시한다. 단계와 그림은 관리자가 검토 화면에서 만든다
+        org.junit.jupiter.api.Assertions.assertNull(submission.getAiStepsJson());
+        submission.updateAiSteps("""
+                {"service":"캡처 서비스","steps":[{"order":1,"screen":"설정","target":"구독 관리",
+                "position":"middle","otherMenus":[],"image":2,"note":"캡처에는 관리 메뉴로 표시"}]}
+                """);
+        submissions.flush();
         String path = "/admin/submissions/" + id + "/screenshots/2";
         mvc.perform(get(path)).andExpect(status().is3xxRedirection());
         mvc.perform(get(path).with(user("regular").roles("USER"))).andExpect(status().isForbidden());

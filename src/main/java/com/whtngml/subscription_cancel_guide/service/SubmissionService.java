@@ -2,6 +2,8 @@ package com.whtngml.subscription_cancel_guide.service;
 
 import com.whtngml.subscription_cancel_guide.ai.AiStepsJson;
 import com.whtngml.subscription_cancel_guide.ai.StepParseException;
+import com.whtngml.subscription_cancel_guide.ai.StepParser;
+import com.whtngml.subscription_cancel_guide.dto.AiStepsResult;
 import com.whtngml.subscription_cancel_guide.domain.IconImage;
 import com.whtngml.subscription_cancel_guide.domain.Submission;
 import com.whtngml.subscription_cancel_guide.domain.SubmissionScreenshot;
@@ -38,6 +40,7 @@ public class SubmissionService {
     private final SubscriptionRepository subscriptionRepository;
     private final GuideAdminService guideAdminService;
     private final AiStepsJson aiStepsJson;
+    private final StepParser stepParser;
     private final PaymentGuideService paymentGuideService;
 
     @Transactional
@@ -48,8 +51,9 @@ public class SubmissionService {
     @Transactional
     public Long submit(SubmissionForm form, IconImage icon, List<byte[]> images) {
         String caution = form.getCaution() == null || form.getCaution().isBlank() ? null : form.getCaution().strip();
+        // 안내 그림(AI 단계)은 관리자가 검토할 때 만든다 (generatePicture)
         Submission submission = new Submission(form.getServiceName().strip(), form.getRawText().strip(),
-                checkAiStepsJson(form.getAiStepsJson(), images.size()), form.getChannels(), caution, icon);
+                null, form.getChannels(), caution, icon);
         if (form.hasGuideContext()) {
             submission.recordGuideContext(form.getGuideMode(), form.getPaymentRoute(),
                     form.getGuideDevice(), form.getOfficialGuideUrl());
@@ -61,17 +65,27 @@ public class SubmissionService {
         return submission.getId();
     }
 
-    // 화면에서 다시 보낸 AI 단계는 바뀌었을 수 있어서 한 번 더 검사한다. 틀리면 AI 단계 없이 글만 저장한다.
-    private String checkAiStepsJson(String json, int screenshotCount) {
-        if (json == null || json.isBlank()) {
-            return null;
+    /**
+     * 관리자 검토 화면의 [그림 만들기]: 사용자 글(+ 제보 환경)과 첨부 캡처로 AI가 단계와 그림을 만든다.
+     * 실패하면 StepParseException을 그대로 던지고, 이전에 만든 단계는 그대로 둔다.
+     */
+    @Transactional
+    public void generatePicture(Long id) {
+        Submission submission = getSubmission(id);
+        if (!submission.isPending()) throw new ResponseStatusException(HttpStatus.CONFLICT, "검토가 끝난 제보예요.");
+        List<byte[]> images = screenshots.findOrders(id).stream().sorted().map(order -> getScreenshot(id, order)).toList();
+        String rawText = submission.getRawText();
+        if (submission.hasGuideContext()) {
+            rawText = "[제보 환경: " + submission.getGuideMode().getLabel() + " / "
+                    + submission.getPaymentRoute().getGuideLabel() + " / "
+                    + submission.getGuideDevice().getLabel() + "]\n" + rawText;
         }
-        try {
-            return aiStepsJson.write(aiStepsJson.read(json, screenshotCount));
-        } catch (StepParseException e) {
-            log.warn("제보의 AI 단계가 형식에 맞지 않아 버림: {}", e.getMessage());
-            return null;
-        }
+        AiStepsResult result = stepParser.parse(submission.getServiceName(), rawText, images);
+        submission.updateAiSteps(aiStepsJson.write(result));
+    }
+
+    public boolean pictureAvailable() {
+        return stepParser.isAvailable();
     }
 
     // 휴대폰 도식으로 보여 주거나 단계로 저장할 AI 단계 (없으면 빈 목록)

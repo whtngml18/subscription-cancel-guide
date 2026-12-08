@@ -87,6 +87,11 @@ public class Submission {
         this.officialGuideUrl = officialUrl == null || officialUrl.isBlank() ? null : officialUrl.strip();
     }
 
+    /** 관리자 검토 화면에서 AI로 만든 단계(그림)를 저장한다. 다시 만들면 덮어쓴다 */
+    public void updateAiSteps(String aiStepsJson) {
+        this.aiStepsJson = aiStepsJson;
+    }
+
     public boolean hasGuideContext() {
         return guideMode != null && paymentRoute != null && guideDevice != null;
     }
