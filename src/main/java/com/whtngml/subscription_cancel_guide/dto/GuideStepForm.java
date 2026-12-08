@@ -43,6 +43,13 @@ public class GuideStepForm {
         this.otherMenus = otherMenus == null ? null : otherMenus.replace("\r\n", "\n").replace('\r', '\n');
     }
 
+    // 화면 명세(ScreenSpec JSON). 있으면 새 그림으로 그린다
+    private String screenSpecJson;
+
+    public ScreenSpec getScreenSpec() {
+        return ScreenSpec.readOrNull(screenSpecJson);
+    }
+
     public static GuideStepForm from(GuideStep step) {
         GuideStepForm form = new GuideStepForm();
         form.setStepOrder(step.getStepOrder());
@@ -51,6 +58,7 @@ public class GuideStepForm {
         form.setPosition(step.getPosition());
         form.setDescription(step.getDescription());
         form.setOtherMenus(step.getOtherMenus());
+        form.setScreenSpecJson(step.getScreenSpecJson());
         return form;
     }
 

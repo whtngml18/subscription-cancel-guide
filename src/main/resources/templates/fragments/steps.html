@@ -17,9 +17,15 @@
             </h3>
             <p th:if="${!#strings.isEmpty(step.description)}" th:text="${step.description}">설명</p>
         </div>
-        <div th:replace="~{fragments/steps :: miniPhone(${step}, ${color})}"></div>
+        <div th:replace="~{fragments/steps :: picture(${step}, ${color})}"></div>
     </li>
 </ol>
+
+<!-- 단계 그림: 화면 명세가 있으면 새 그림(fragments/screen), 없으면 지금 그림(miniPhone) -->
+<th:block th:fragment="picture(step, color)">
+    <th:block th:if="${step.screenSpec != null}"><div th:replace="~{fragments/screen :: screen(${step.screenSpec}, ${color})}"></div></th:block>
+    <th:block th:if="${step.screenSpec == null}"><div th:replace="~{fragments/steps :: miniPhone(${step}, ${color})}"></div></th:block>
+</th:block>
 
 <!-- 실제 앱 화면이 아니라 경로를 설명하는 예시 그림이다. 회색 줄은 이름을 모르는 메뉴 -->
 <div th:fragment="miniPhone(step, color)" class="mini-phone" role="img"

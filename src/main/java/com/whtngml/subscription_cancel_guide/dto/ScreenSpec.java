@@ -1,0 +1,169 @@
+package com.whtngml.subscription_cancel_guide.dto;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.whtngml.subscription_cancel_guide.ai.PersonalInfo;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/**
+ * 안내 그림 한 장의 화면 명세 (설계 docs/superpowers/specs/2026-12-08-guide-picture-design.md 4장).
+ * 위쪽 막대(제목·뒤로가기·오른쪽 버튼), 3x3 칸에 놓인 부품, 아래 탭 막대, 확인 팝업으로 화면을 그린다.
+ * 누를 곳은 위쪽 버튼·부품·탭·팝업 버튼 중 정확히 하나다.
+ */
+@JsonIgnoreProperties(ignoreUnknown = true)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record ScreenSpec(Frame frame, ScreenType screenType, Header header, List<Part> parts, TabBar tabBar, Dialog dialog) {
+
+    public enum Frame { PHONE_ANDROID, PHONE_IOS, TABLET, PC_WEB }
+
+    public enum ScreenType { LIST, SETTINGS, TABS, DIALOG, SHEET, WEB_PAGE }
+
+    public enum PartKind { ROW, TOGGLE, BUTTON, LINK, TEXT }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Header(String title, boolean back, List<Action> actions) {
+        public List<Action> actions() { return actions == null ? List.of() : actions; }
+    }
+
+    /** 위쪽 막대 오른쪽 버튼 (예: 프로필 아이콘, 검색) */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Action(String label, boolean target) { }
+
+    /** cell은 r1c1(첫째 줄 왼쪽) ~ r3c3(셋째 줄 오른쪽) */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Part(PartKind kind, String label, String cell, boolean target) {
+        public String kindClass() { return kind == null ? "row" : kind.name().toLowerCase(); }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record TabBar(List<String> items, String active, String target) {
+        public List<String> items() { return items == null ? List.of() : items; }
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Dialog(String title, String message, List<String> buttons, String target) {
+        public List<String> buttons() { return buttons == null ? List.of() : buttons; }
+    }
+
+    // 적지 않은 true/false 칸(back, target)은 false로 본다
+    private static final JsonMapper JSON = JsonMapper.builder()
+            .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).build();
+    private static final Pattern CELL = Pattern.compile("r[1-3]c[1-3]");
+    private static final int MAX_LABEL = 50;
+    private static final int MAX_PARTS = 12;
+    private static final int MAX_ITEMS = 5;
+
+    public ScreenSpec {
+        if (frame == null) frame = Frame.PHONE_ANDROID;
+        if (screenType == null) screenType = ScreenType.LIST;
+        if (parts == null) parts = List.of();
+    }
+
+    /** 검사까지 마친 화면 명세. 틀리면 IllegalArgumentException(한국어 이유) */
+    public static ScreenSpec read(String json) {
+        ScreenSpec spec;
+        try {
+            spec = JSON.readValue(json, ScreenSpec.class);
+        } catch (JacksonException e) {
+            throw new IllegalArgumentException("화면 명세 JSON 형식이 맞지 않아요.");
+        }
+        spec.validate();
+        return spec;
+    }
+
+    /** 저장된 값을 그릴 때: 없거나 틀리면 null (지금 그림으로 대신 그린다) */
+    public static ScreenSpec readOrNull(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return read(json);
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    public String write() {
+        try {
+            return JSON.writeValueAsString(this);
+        } catch (JacksonException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void validate() {
+        if (header == null || blank(header.title())) throw new IllegalArgumentException("화면 제목을 입력해 주세요.");
+        label(header.title());
+        if (header.actions().size() > 3) throw new IllegalArgumentException("위쪽 버튼은 3개까지예요.");
+        header.actions().forEach(action -> label(action.label()));
+        if (parts.size() > MAX_PARTS) throw new IllegalArgumentException("부품은 " + MAX_PARTS + "개까지예요.");
+        for (Part part : parts) {
+            label(part.label());
+            if (part.cell() == null || !CELL.matcher(part.cell()).matches()) {
+                throw new IllegalArgumentException("부품 위치는 r1c1~r3c3 중 하나예요.");
+            }
+        }
+        if (tabBar != null) {
+            if (tabBar.items().size() > MAX_ITEMS) throw new IllegalArgumentException("탭은 " + MAX_ITEMS + "개까지예요.");
+            tabBar.items().forEach(ScreenSpec::label);
+            if (tabBar.target() != null && !tabBar.items().contains(tabBar.target())) throw new IllegalArgumentException("누를 탭이 탭 목록에 없어요.");
+        }
+        if (dialog != null) {
+            if (dialog.title() != null) label(dialog.title());
+            if (dialog.message() != null && (dialog.message().length() > 200 || PersonalInfo.contains(dialog.message()))) {
+                throw new IllegalArgumentException("팝업 설명은 200자까지이고 개인정보를 넣을 수 없어요.");
+            }
+            if (dialog.buttons().size() > 3) throw new IllegalArgumentException("팝업 버튼은 3개까지예요.");
+            dialog.buttons().forEach(ScreenSpec::label);
+            if (dialog.target() != null && !dialog.buttons().contains(dialog.target())) throw new IllegalArgumentException("누를 팝업 버튼이 버튼 목록에 없어요.");
+        }
+        long targets = header.actions().stream().filter(Action::target).count()
+                + parts.stream().filter(Part::target).count()
+                + (tabBar != null && tabBar.target() != null ? 1 : 0)
+                + (dialog != null && dialog.target() != null ? 1 : 0);
+        if (targets != 1) throw new IllegalArgumentException("누를 곳은 정확히 하나여야 해요.");
+    }
+
+    private static void label(String text) {
+        if (blank(text) || text.length() > MAX_LABEL) throw new IllegalArgumentException("이름은 1~" + MAX_LABEL + "자로 써 주세요.");
+        if (PersonalInfo.contains(text)) throw new IllegalArgumentException("이름에 개인정보(이메일·전화번호·카드번호)를 넣을 수 없어요.");
+    }
+
+    private static boolean blank(String text) {
+        return text == null || text.isBlank();
+    }
+
+    /** 그릴 때 쓰는 3x3 칸: [줄][칸] → 그 칸의 부품들 */
+    public List<List<List<Part>>> grid() {
+        List<List<List<Part>>> rows = new ArrayList<>();
+        for (int r = 1; r <= 3; r++) {
+            List<List<Part>> row = new ArrayList<>();
+            for (int c = 1; c <= 3; c++) {
+                String cell = "r" + r + "c" + c;
+                row.add(parts.stream().filter(part -> cell.equals(part.cell())).toList());
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
+    public String targetLabel() {
+        for (Action action : header.actions()) if (action.target()) return action.label();
+        for (Part part : parts) if (part.target()) return part.label();
+        if (tabBar != null && tabBar.target() != null) return tabBar.target();
+        if (dialog != null && dialog.target() != null) return dialog.target();
+        return "";
+    }
+
+    public String ariaLabel() {
+        return "안내용 예시 화면. " + header.title() + " 화면에서 " + targetLabel() + "을(를) 누르세요";
+    }
+
+    public String frameClass() {
+        return frame.name().toLowerCase();
+    }
+}

@@ -2,6 +2,7 @@ package com.whtngml.subscription_cancel_guide.service;
 
 import com.whtngml.subscription_cancel_guide.domain.PaymentRoute;
 import com.whtngml.subscription_cancel_guide.dto.GuideStepForm;
+import com.whtngml.subscription_cancel_guide.dto.ScreenSpec;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
@@ -31,12 +32,18 @@ public class PlatformRouteGuides {
     }
 
     private CommonGuide googlePlay(String serviceName) {
+        // 화면 명세: 공식 문서로 확인된 것(오른쪽 위 프로필 아이콘, 메뉴 이름)만 넣는다. 탭 막대·주변 메뉴는 실기기 확인 후 보강
         List<GuideStepForm> steps = new ArrayList<>();
-        steps.add(step(1, "Play 스토어", "프로필 아이콘", "top-right", "Play 스토어 앱을 열고 오른쪽 위 프로필 아이콘을 눌러요."));
-        steps.add(step(2, "프로필", "결제 및 정기 결제", "middle", "결제 및 정기 결제를 눌러요."));
-        steps.add(step(3, "결제 및 정기 결제", "정기 결제", "middle", "정기 결제를 눌러요."));
-        steps.add(step(4, "정기 결제", serviceName, "middle", serviceName + objectParticle(serviceName) + " 골라요."));
-        steps.add(step(5, serviceName, "정기 결제 취소", "middle", "정기 결제 취소를 누르고, 안내에 따라 취소 이유를 고른 뒤 확인해요."));
+        steps.add(step(1, "Play 스토어", "프로필 아이콘", "top-right", "Play 스토어 앱을 열고 오른쪽 위 프로필 아이콘을 눌러요.",
+                screen("Play 스토어", false, List.of(new ScreenSpec.Action("프로필 아이콘", true)), List.of())));
+        steps.add(step(2, "프로필", "결제 및 정기 결제", "middle", "결제 및 정기 결제를 눌러요.",
+                screen("프로필", false, List.of(), List.of(target(ScreenSpec.PartKind.ROW, "결제 및 정기 결제")))));
+        steps.add(step(3, "결제 및 정기 결제", "정기 결제", "middle", "정기 결제를 눌러요.",
+                screen("결제 및 정기 결제", true, List.of(), List.of(target(ScreenSpec.PartKind.ROW, "정기 결제")))));
+        steps.add(step(4, "정기 결제", serviceName, "middle", serviceName + objectParticle(serviceName) + " 골라요.",
+                screen("정기 결제", true, List.of(), List.of(target(ScreenSpec.PartKind.ROW, serviceName)))));
+        steps.add(step(5, serviceName, "정기 결제 취소", "middle", "정기 결제 취소를 누르고, 안내에 따라 취소 이유를 고른 뒤 확인해요.",
+                screen(serviceName, true, List.of(), List.of(target(ScreenSpec.PartKind.BUTTON, "정기 결제 취소")))));
         List<String> instructions = steps.stream().map(GuideStepForm::getDescription).toList();
         return new CommonGuide(PaymentRoute.GOOGLE, "안드로이드", "Google Play에서 " + serviceName + " 정기 결제 취소",
                 instructions, steps,
@@ -44,8 +51,19 @@ public class PlatformRouteGuides {
                 GOOGLE_PLAY_HELP, GOOGLE_PLAY_VERIFIED);
     }
 
-    private static GuideStepForm step(int order, String screen, String target, String position, String description) {
+    private static ScreenSpec screen(String title, boolean back, List<ScreenSpec.Action> actions, List<ScreenSpec.Part> parts) {
+        return new ScreenSpec(ScreenSpec.Frame.PHONE_ANDROID, ScreenSpec.ScreenType.LIST,
+                new ScreenSpec.Header(title, back, actions), parts, null, null);
+    }
+
+    /** 위치가 확인되지 않은 누를 곳은 가운데 줄(r2c1)에 둔다 */
+    private static ScreenSpec.Part target(ScreenSpec.PartKind kind, String label) {
+        return new ScreenSpec.Part(kind, label, "r2c1", true);
+    }
+
+    private static GuideStepForm step(int order, String screen, String target, String position, String description, ScreenSpec spec) {
         GuideStepForm form = new GuideStepForm();
+        form.setScreenSpecJson(spec.write());
         form.setStepOrder(order);
         form.setScreenName(screen);
         form.setTargetLabel(target);
