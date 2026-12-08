@@ -3,6 +3,7 @@
 - 작성일: 2026-12-07
 - 상태: 설계 (구현 전)
 - 관련: 내 구독 사용 기록(`SubscriptionUsageRecord`, `UsageTrackingService`), AI 요금제 비교(`PlanAdviceRules`)
+- **2026-12-08 갱신**: 서버 데이터·API는 기기 공통으로 넓힌 `2026-12-08-personalized-insight-alerts-design.md`(#68) 6장을 따른다(`ServiceAppPackage` → `ServiceIdentifier`, `DailyAppUsage` → `DailyUsage`). 앱이 먼저 보낼 값은 사용한 날·마지막 사용일·실행 횟수, 그다음 사용 시간이다.
 
 ## 1. 목표
 
