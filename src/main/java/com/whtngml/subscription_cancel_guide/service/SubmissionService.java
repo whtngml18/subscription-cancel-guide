@@ -18,6 +18,7 @@ import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionScreenshotRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
+import com.whtngml.subscription_cancel_guide.dto.ApprovalResult;
 import com.whtngml.subscription_cancel_guide.mask.ScreenshotMasker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +50,7 @@ public class SubmissionService {
     private final PaymentGuideService paymentGuideService;
     private final ServiceScreenService serviceScreens;
     private final ScreenshotMasker masker;
+    private final StepCaptureService stepCaptures;
 
     @Transactional
     public Long submit(SubmissionForm form, IconImage icon) {
@@ -96,6 +98,8 @@ public class SubmissionService {
         AiStepsResult renumbered = new AiStepsResult(result.service(), result.steps().stream()
                 .map(step -> step.image() == null || step.image() < 1 || step.image() > sentOrders.size()
                         ? step : step.withImage(sentOrders.get(step.image() - 1)))
+                // "캡처로 보여 주기"는 관리자만 정한다
+                .map(step -> step.withCapture(null))
                 .toList());
         submission.updateAiSteps(aiStepsJson.write(withScreens(renumbered, submission, !images.isEmpty())));
         return skipped;
@@ -198,30 +202,30 @@ public class SubmissionService {
     // 새 서비스를 만들고 승인한다. 서비스 생성과 승인이 함께 성공하거나 함께 취소된다.
     // 관리자가 폼에서 올린 아이콘(uploadedIcon)이 있으면 그것이 제보 아이콘보다 우선이다.
     @Transactional
-    public Long approveAsNew(Long submissionId, SubscriptionForm form, IconImage uploadedIcon,
+    public ApprovalResult approveAsNew(Long submissionId, SubscriptionForm form, IconImage uploadedIcon,
                              boolean importAiSteps, boolean importDetails, boolean importIcon) {
         Submission submission = getPendingSubmission(submissionId);
         Long subscriptionId = guideAdminService.createSubscription(form, uploadedIcon);
         Subscription subscription = guideAdminService.getSubscription(subscriptionId);
         subscription.markAsUserSubmission();
         submission.approve(subscription);
-        importAiSteps(submission, subscriptionId, importAiSteps);
+        int skipped = importAiSteps(submission, subscriptionId, importAiSteps);
         importDetails(submission, subscription, importDetails, importIcon && uploadedIcon == null);
         screenshots.deleteForSubmission(submissionId);
-        return subscriptionId;
+        return new ApprovalResult(subscriptionId, skipped);
     }
 
     // 같은 이름의 기존 서비스에 연결해 승인한다
     @Transactional
-    public Long approveToExisting(Long submissionId, boolean importAiSteps, boolean importDetails, boolean importIcon) {
+    public ApprovalResult approveToExisting(Long submissionId, boolean importAiSteps, boolean importDetails, boolean importIcon) {
         Submission submission = getPendingSubmission(submissionId);
         Subscription subscription = findSameNameSubscription(submission)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "같은 이름의 서비스가 없어요."));
         submission.approve(subscription);
-        importAiSteps(submission, subscription.getId(), importAiSteps);
+        int skipped = importAiSteps(submission, subscription.getId(), importAiSteps);
         importDetails(submission, subscription, importDetails, importIcon);
         screenshots.deleteForSubmission(submissionId);
-        return subscription.getId();
+        return new ApprovalResult(subscription.getId(), skipped);
     }
 
     // 체크했고 제보에 값이 있는 칸만 바꾼다 (해지하는 곳·주의할 점은 따로따로)
@@ -237,17 +241,21 @@ public class SubmissionService {
         }
     }
 
-    // 체크했고 AI 단계가 있으면 서비스의 해지 단계를 AI 단계로 바꾼다
-    private void importAiSteps(Submission submission, Long subscriptionId, boolean importAiSteps) {
-        if (!importAiSteps) return;
+    // 체크했고 AI 단계가 있으면 서비스의 해지 단계를 AI 단계로 바꾼다.
+    // "캡처로 보여 주기" 계획은 원본 캡처를 지우기 전에 안내용 이미지로 만든다. 돌려주는 값은 다시 확인이 필요해 뺀 캡처 수
+    private int importAiSteps(Submission submission, Long subscriptionId, boolean importAiSteps) {
+        if (!importAiSteps) return 0;
+        List<AiStep> reviewSteps = getReviewSteps(submission);
+        StepCaptureService.Materialized materialized = stepCaptures.materialize(submission.getId(), reviewSteps);
         if (submission.hasGuideContext()) {
-            paymentGuideService.publishReport(submission);
-            return;
+            paymentGuideService.publishReport(submission, materialized.steps());
+            return materialized.skipped();
         }
-        List<GuideStepForm> steps = getAiSteps(submission);
+        List<GuideStepForm> steps = materialized.steps().stream().map(AiStep::toForm).toList();
         if (!steps.isEmpty()) {
             guideAdminService.replaceSteps(subscriptionId, steps);
         }
+        return materialized.skipped();
     }
 
     @Transactional

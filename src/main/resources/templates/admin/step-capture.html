@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: adminHead(${submission.serviceName} + ' 캡처로 보여 주기 | 구독 해지 가이드')}"></head>
+<body class="compact-page compact-admin compact-wide">
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+
+<main class="wrap-wide"
+      th:with="base=@{/admin/submissions/{id}/steps/{index}/capture(id=${submission.id},index=${capture.index})},
+               step=${capture.step}">
+    <p class="alert-error" role="alert" th:if="${error}" th:text="${error}">오류</p>
+    <p class="flash" role="status" th:if="${message}" th:text="${message}">처리했어요.</p>
+
+    <nav class="breadcrumb" aria-label="위치">
+        <ol>
+            <li><a th:href="@{/admin/submissions}">제보 검토</a></li>
+            <li><a th:href="@{/admin/submissions/{id}(id=${submission.id})}" th:text="${submission.serviceName}">서비스</a></li>
+            <li aria-current="page" th:text="${step.order} + '단계 캡처로 보여 주기'">캡처로 보여 주기</li>
+        </ol>
+    </nav>
+
+    <div class="page-bar">
+        <h1 th:text="${step.order} + '단계 캡처로 보여 주기'">캡처로 보여 주기</h1>
+    </div>
+    <p><strong th:text="${step.screen}">화면</strong> 화면에서 <strong th:text="${step.target}">버튼</strong>을(를) 누르는 단계예요.
+        <span th:text="${capture.order} + '번 캡처'">1번 캡처</span></p>
+    <p><a th:href="@{/admin/submissions/{id}(id=${submission.id})}">← 제보로 돌아가기</a></p>
+
+    <section class="form-section" th:if="${capture.plan != null}">
+        <h2 style="margin-top: 0">지금 정한 모습</h2>
+        <p class="alert-error" th:if="${capture.stale}">가린 곳이 바뀌어 다시 정해야 해요. 아래에서 누를 곳을 다시 그리고 저장해 주세요.</p>
+        <p class="field-help">승인하면 이 모습으로 공개 안내에 실려요. 승인 전에 가린 곳을 바꾸면 다시 정해야 해요.</p>
+        <img class="mask-image step-capture-preview" th:src="${base} + '/preview'" alt="누를 곳을 표시한 미리보기"
+             th:width="${capture.width}" th:height="${capture.height}">
+        <form th:action="${base} + '/remove'" method="post">
+            <button class="btn btn-secondary" type="submit">그림으로 보여 주기</button>
+        </form>
+    </section>
+
+    <section class="form-section mask-editor">
+        <h2 style="margin-top: 0" th:text="${capture.plan == null} ? '누를 곳 그리기' : '누를 곳 다시 그리기'">누를 곳 그리기</h2>
+        <p class="field-help">가린 캡처 위에서 누를 버튼을 끌어서 감싸 주세요.</p>
+        <div class="mask-canvas" data-target-canvas>
+            <img class="mask-image" th:src="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${capture.order})}"
+                 alt="개인정보를 가린 캡처" draggable="false" th:width="${capture.width}" th:height="${capture.height}">
+            <div class="target-draft" data-target-draft hidden></div>
+        </div>
+        <form th:action="${base}" method="post" data-target-form>
+            <input type="hidden" name="x"><input type="hidden" name="y">
+            <input type="hidden" name="width"><input type="hidden" name="height">
+            <input type="hidden" name="version" th:value="${capture.version}">
+            <label class="check-row">
+                <input type="checkbox" name="confirmed" value="true">
+                개인정보를 모두 가렸어요 (이름·이메일·전화번호·사진 등이 보이지 않아요)
+            </label>
+            <p class="field-help">놓친 개인정보가 있으면 먼저
+                <a th:href="@{/admin/submissions/{id}/screenshots/{order}/masks(id=${submission.id},order=${capture.order})}">가리기 고치기</a>에서 가려 주세요.</p>
+            <button class="btn btn-primary" type="submit">저장</button>
+        </form>
+    </section>
+</main>
+<script th:src="@{/js/step-capture-editor.js(v=1)}" defer></script>
+</body>
+</html>

@@ -47,6 +47,9 @@ public class GuideStepForm {
     @Size(max = 4000, message = "그림 명세는 4000자까지 쓸 수 있어요.")
     private String screenSpecJson;
 
+    // 실제 캡처 이미지(guide_capture) 번호. 승인 때만 들어가고, 관리자 폼 요청의 값은 저장에 쓰지 않는다
+    private Long captureId;
+
     public ScreenSpec getScreenSpec() {
         return ScreenSpec.readOrNull(screenSpecJson);
     }
@@ -60,6 +63,7 @@ public class GuideStepForm {
         form.setDescription(step.getDescription());
         form.setOtherMenus(step.getOtherMenus());
         form.setScreenSpecJson(step.getScreenSpecJson());
+        form.setCaptureId(step.getCaptureId());
         return form;
     }
 

@@ -21,10 +21,17 @@
     </li>
 </ol>
 
-<!-- 단계 그림: 화면 명세가 있으면 새 그림(fragments/screen), 없으면 지금 그림(miniPhone) -->
+<!-- 단계 그림: 실제 캡처가 있으면 캡처, 아니면 화면 명세가 있으면 새 그림(fragments/screen), 없으면 지금 그림(miniPhone) -->
 <th:block th:fragment="picture(step, color)">
-    <th:block th:if="${step.screenSpec != null}"><div th:replace="~{fragments/screen :: screen(${step.screenSpec}, ${color})}"></div></th:block>
-    <th:block th:if="${step.screenSpec == null}"><div th:replace="~{fragments/steps :: miniPhone(${step}, ${color})}"></div></th:block>
+    <figure class="step-capture" th:if="${step.captureId != null}">
+        <a th:href="@{/captures/{id}(id=${step.captureId})}" target="_blank" rel="noopener">
+            <img th:src="@{/captures/{id}(id=${step.captureId})}" loading="lazy"
+                 th:alt="'실제 화면 캡처. ' + ${step.screenName} + ' 화면에서 ' + ${step.targetLabel} + '을(를) 누르세요'">
+        </a>
+        <figcaption>실제 화면 캡처 · 개인정보는 가렸어요</figcaption>
+    </figure>
+    <th:block th:if="${step.captureId == null and step.screenSpec != null}"><div th:replace="~{fragments/screen :: screen(${step.screenSpec}, ${color})}"></div></th:block>
+    <th:block th:if="${step.captureId == null and step.screenSpec == null}"><div th:replace="~{fragments/steps :: miniPhone(${step}, ${color})}"></div></th:block>
 </th:block>
 
 <!-- 실제 앱 화면이 아니라 경로를 설명하는 예시 그림이다. 회색 줄은 이름을 모르는 메뉴 -->

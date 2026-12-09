@@ -354,6 +354,18 @@ textarea {
 .mask-draft { background: rgba(194, 65, 12, 0.15); border-style: dashed; }
 .mask-draft[hidden] { display: none; }
 
+/* "캡처로 보여 주기": 그린 누를 곳(저장 전까지 남겨 둔다) */
+.target-draft {
+    position: absolute;
+    box-sizing: border-box;
+    border: 3px solid #e8590c;
+    box-shadow: 0 0 0 3px rgba(232, 89, 12, 0.25);
+    pointer-events: none;
+}
+.target-draft[hidden] { display: none; }
+.step-capture-preview { max-width: min(100%, 320px); margin-bottom: 12px; }
+.step-capture-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+
 .mask-box span {
     position: absolute;
     left: -2px;
@@ -715,6 +727,23 @@ img.svc-icon {
 }
 
 .step-body h3 b { font-weight: 800; }
+
+/* 실제 화면 캡처(개인정보를 가리고 누를 곳을 표시한 이미지). 그림 칸 너비에 맞추고, 누르면 크게 열린다 */
+.step-capture { margin: 0; width: 120px; }
+.step-capture img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+}
+.step-capture figcaption {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted);
+}
 
 .step-body p {
     margin: 0;

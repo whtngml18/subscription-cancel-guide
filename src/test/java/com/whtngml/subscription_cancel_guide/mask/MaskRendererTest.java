@@ -50,6 +50,24 @@ class MaskRendererTest {
         assertThat(near(result.getRGB(80, 70), Color.RED)).isTrue();
     }
 
+    static boolean near(int rgb, Color expected, int tolerance) {
+        Color actual = new Color(rgb);
+        return Math.abs(actual.getRed() - expected.getRed()) <= tolerance
+                && Math.abs(actual.getGreen() - expected.getGreen()) <= tolerance
+                && Math.abs(actual.getBlue() - expected.getBlue()) <= tolerance;
+    }
+
+    @Test
+    void renderWithTargetDrawsBorderOutside() throws IOException {
+        byte[] source = solidJpeg(200, 200, Color.WHITE);
+        BufferedImage result = decode(renderer.renderWithTarget(source,
+                List.of(new MaskBox(16, 16, 32, 32, MaskKind.EMAIL, MaskSource.OCR, false)),
+                new MaskBox(96, 96, 48, 48, MaskKind.OTHER, MaskSource.ADMIN, false)));
+        assertThat(near(result.getRGB(32, 32), GRAY)).isTrue();
+        assertThat(near(result.getRGB(93, 120), MaskRenderer.TARGET, 24)).isTrue();
+        assertThat(near(result.getRGB(120, 120), Color.WHITE, 24)).isTrue();
+    }
+
     @Test
     void fullGrayKeepsSize() throws IOException {
         BufferedImage result = decode(renderer.fullGray(solidJpeg(100, 80, Color.RED)));

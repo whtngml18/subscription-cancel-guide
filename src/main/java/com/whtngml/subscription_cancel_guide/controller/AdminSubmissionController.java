@@ -54,6 +54,7 @@ public class AdminSubmissionController {
     private final CategoryRepository categoryRepository;
     private final CategoryService categoryService;
     private final ScreenshotMasker screenshotMasker;
+    private final com.whtngml.subscription_cancel_guide.service.StepCaptureService stepCaptures;
 
     // ---------- 검토 대기 목록 ----------
 
@@ -114,9 +115,11 @@ public class AdminSubmissionController {
             return showDetail(submission, model);
         }
 
-        Long subscriptionId = submissionService.approveAsNew(id, form, uploadedIcon,
+        var result = submissionService.approveAsNew(id, form, uploadedIcon,
                 importAiSteps, importDetails, importIcon);
-        redirectAttributes.addFlashAttribute("message", approvalMessage(submission, importAiSteps));
+        Long subscriptionId = result.subscriptionId();
+        redirectAttributes.addFlashAttribute("message",
+                approvalMessage(submission, importAiSteps) + skippedMessage(result.skippedCaptures()));
         if (submission.hasGuideContext()) return "redirect:/admin/guides/" + subscriptionId + "/payment-guides";
         return "redirect:/admin/guides/" + subscriptionId + "/edit";
     }
@@ -128,10 +131,18 @@ public class AdminSubmissionController {
                                     @RequestParam(defaultValue = "false") boolean importIcon,
                                     RedirectAttributes redirectAttributes) {
         Submission submission = submissionService.getSubmission(id);
-        Long subscriptionId = submissionService.approveToExisting(id, importAiSteps, importDetails, importIcon);
-        redirectAttributes.addFlashAttribute("message", approvalMessage(submission, importAiSteps));
+        var result = submissionService.approveToExisting(id, importAiSteps, importDetails, importIcon);
+        Long subscriptionId = result.subscriptionId();
+        redirectAttributes.addFlashAttribute("message",
+                approvalMessage(submission, importAiSteps) + skippedMessage(result.skippedCaptures()));
         if (submission.hasGuideContext()) return "redirect:/admin/guides/" + subscriptionId + "/payment-guides";
         return "redirect:/admin/guides/" + subscriptionId + "/edit";
+    }
+
+    private static String skippedMessage(int skippedCaptures) {
+        return skippedCaptures > 0
+                ? " 캡처 " + skippedCaptures + "개는 가린 곳이 바뀌어 다시 확인이 필요해서 빼고 승인했어요."
+                : "";
     }
 
     private String approvalMessage(Submission submission, boolean importSteps) {
@@ -179,6 +190,7 @@ public class AdminSubmissionController {
         model.addAttribute("aiSteps", reviewSteps.stream().map(AiStep::toForm).toList());
         model.addAttribute("screenshotOrders", submissionService.getScreenshotOrders(submission.getId()));
         model.addAttribute("screenshotViews", screenshotMasker.views(submission.getId()));
+        model.addAttribute("stalePlans", stepCaptures.stalePlans(submission));
         model.addAttribute("pictureAvailable", submissionService.pictureAvailable());
         model.addAttribute("sameName", submissionService.findSameNameSubscription(submission).orElse(null));
         model.addAttribute("categories", categoryRepository.findAll(Sort.by("id")));

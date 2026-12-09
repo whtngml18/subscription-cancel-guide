@@ -22,7 +22,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +42,7 @@ public class GuideAdminService {
     private final SubscriptionPlanRepository subscriptionPlanRepository;
     private final ServiceSearchAliasRepository serviceSearchAliasRepository;
     private final com.whtngml.subscription_cancel_guide.repository.PaymentGuideRepository paymentGuideRepository;
+    private final StepCaptureService stepCaptures;
 
     // ---------- 서비스 ----------
 
@@ -98,6 +102,10 @@ public class GuideAdminService {
     @Transactional
     public void deleteSubscription(Long id) {
         Subscription subscription = getSubscription(id);
+        // 단계와 결제처 안내에 붙은 실제 캡처도 함께 지운다
+        Set<Long> captureIds = new HashSet<>(stepCaptureIds(subscription));
+        paymentGuideRepository.findAllBySubscription_IdOrderByRouteAscModeAscIdAsc(id)
+                .forEach(guide -> captureIds.addAll(stepCaptures.captureIds(guide.getIllustrationJson())));
         subscriptionPlanRepository.deleteAllBySubscription_Id(id);
         serviceSearchAliasRepository.deleteAllBySubscription_Id(id);
         paymentGuideRepository.deleteAllBySubscription_Id(id);
@@ -107,6 +115,12 @@ public class GuideAdminService {
         submissionRepository.findAllBySubscriptionOrderByCreatedAtDesc(subscription)
                 .forEach(Submission::unlink);
         subscriptionRepository.delete(subscription);
+        stepCaptures.deleteCaptures(captureIds);
+    }
+
+    private List<Long> stepCaptureIds(Subscription subscription) {
+        return guideStepRepository.findAllBySubscriptionOrderByStepOrderAsc(subscription).stream()
+                .map(GuideStep::getCaptureId).filter(Objects::nonNull).toList();
     }
 
     // ---------- 해지 단계 ----------
@@ -129,8 +143,13 @@ public class GuideAdminService {
         return guideStepRepository.existsBySubscriptionAndStepOrderAndIdNot(subscription, stepOrder, excludeStepId);
     }
 
+    // 관리자 폼으로 만들 때는 요청의 captureId를 쓰지 않는다 (실제 캡처는 승인 때만 붙는다)
     @Transactional
     public void createStep(Long subscriptionId, GuideStepForm form) {
+        createStep(subscriptionId, form, null);
+    }
+
+    private void createStep(Long subscriptionId, GuideStepForm form, Long captureId) {
         GuideStep step = new GuideStep(
                 getSubscription(subscriptionId),
                 form.getStepOrder(),
@@ -141,6 +160,7 @@ public class GuideAdminService {
                 form.getOtherMenus()
         );
         step.updateScreenSpec(checkedSpec(form));
+        step.attachCapture(captureId);
         guideStepRepository.save(step);
     }
 
@@ -153,8 +173,12 @@ public class GuideAdminService {
     // 기존 단계를 모두 지우고 AI가 나눈 단계로 바꾼다
     @Transactional
     public void replaceSteps(Long subscriptionId, List<GuideStepForm> forms) {
-        guideStepRepository.deleteAllBySubscription(getSubscription(subscriptionId));
-        forms.forEach(form -> createStep(subscriptionId, form));
+        Subscription subscription = getSubscription(subscriptionId);
+        Set<Long> unused = new HashSet<>(stepCaptureIds(subscription));
+        guideStepRepository.deleteAllBySubscription(subscription);
+        forms.forEach(form -> createStep(subscriptionId, form, form.getCaptureId()));
+        forms.forEach(form -> unused.remove(form.getCaptureId()));
+        stepCaptures.deleteCaptures(unused);
     }
 
     @Transactional
@@ -173,7 +197,19 @@ public class GuideAdminService {
 
     @Transactional
     public void deleteStep(Long subscriptionId, Long stepId) {
-        guideStepRepository.delete(getStep(subscriptionId, stepId));
+        GuideStep step = getStep(subscriptionId, stepId);
+        Long captureId = step.getCaptureId();
+        guideStepRepository.delete(step);
+        stepCaptures.deleteCaptures(java.util.Collections.singleton(captureId));
+    }
+
+    /** 단계 수정 화면 [캡처 빼고 그림으로 보여 주기]: 캡처를 떼고 이미지를 지운다 */
+    @Transactional
+    public void removeCapture(Long subscriptionId, Long stepId) {
+        GuideStep step = getStep(subscriptionId, stepId);
+        Long captureId = step.getCaptureId();
+        step.detachCapture();
+        stepCaptures.deleteCaptures(java.util.Collections.singleton(captureId));
     }
 
     // 새 카테고리면 서비스 저장과 같은 트랜잭션에서 만든다 (서비스 저장이 실패하면 함께 취소된다)

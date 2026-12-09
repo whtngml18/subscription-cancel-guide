@@ -261,6 +261,16 @@ public class AdminGuideController {
                 ScreenSpec.Frame.PHONE_ANDROID).write();
     }
 
+    // ---------- 실제 캡처 빼기 (설계 2026-12-09-step-capture-design.md) ----------
+
+    @PostMapping("/{id}/steps/{stepId}/remove-capture")
+    public String removeCapture(@PathVariable Long id, @PathVariable Long stepId,
+                                RedirectAttributes redirectAttributes) {
+        guideAdminService.removeCapture(id, stepId);
+        redirectAttributes.addFlashAttribute("message", "캡처를 빼고 그림으로 보여 줘요.");
+        return "redirect:/admin/guides/" + id + "/steps/" + stepId + "/edit";
+    }
+
     // ---------- 해지 단계 삭제 ----------
 
     @PostMapping("/{id}/steps/{stepId}/delete")

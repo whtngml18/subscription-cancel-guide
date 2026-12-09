@@ -34,6 +34,17 @@
         </form>
     </section>
 
+    <!-- 승인 때 만든 실제 캡처. 원본이 없어 새로 붙이거나 누를 곳을 옮길 수는 없고 뺄 수만 있다 -->
+    <section class="form-section" th:if="${stepId != null and form.captureId != null}">
+        <h2 style="margin-top: 0">실제 화면 캡처</h2>
+        <p class="field-help">이 단계는 안내에서 그림 대신 이 캡처를 보여 줘요. 다른 칸을 고쳐도 캡처는 그대로예요.</p>
+        <img class="mask-image step-capture-preview" th:src="@{/captures/{id}(id=${form.captureId})}" alt="안내에 보여 주는 실제 화면 캡처">
+        <form th:action="@{/admin/guides/{id}/steps/{stepId}/remove-capture(id=${subscription.id}, stepId=${stepId})}" method="post"
+              onsubmit="return confirm('캡처를 빼면 다시 붙일 수 없어요. 뺄까요?');">
+            <button class="btn btn-secondary" type="submit">캡처 빼고 그림으로 보여 주기</button>
+        </form>
+    </section>
+
     <div class="cols-2">
         <form th:action="${stepId == null}
                             ? @{/admin/guides/{id}/steps/new(id=${subscription.id})}

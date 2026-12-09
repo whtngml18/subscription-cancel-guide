@@ -281,7 +281,7 @@ class AdminPictureGenerationTest {
                 null, Set.of(CancelChannel.APP), null, null));
         submissionService.generatePicture(submission.getId());
 
-        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false);
+        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false).subscriptionId();
 
         var steps = guideSteps.findAllBySubscriptionOrderByStepOrderAsc(subscriptionRepository.findById(subscriptionId).orElseThrow());
         assertEquals(ScreenSpec.fromStep("홈", "프로필", "top-right", List.of(), ScreenSpec.Frame.PHONE_ANDROID), steps.getFirst().getScreenSpec());
@@ -296,7 +296,7 @@ class AdminPictureGenerationTest {
         submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, GuideDevice.DESKTOP, null);
         submissionService.generatePicture(submission.getId());
 
-        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false);
+        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false).subscriptionId();
 
         String json = paymentGuides.findAllBySubscription_IdOrderByRouteAscModeAscIdAsc(subscriptionId).stream()
                 .filter(guide -> guide.getDevice() == GuideDevice.DESKTOP).findFirst().orElseThrow().getIllustrationJson();
@@ -366,7 +366,7 @@ class AdminPictureGenerationTest {
         submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, GuideDevice.DESKTOP, null);
         submission.approve(subscriptionRepository.findBySlug("netflix").orElseThrow());
         entityManager.flush();
-        paymentGuideService.publishReport(submission);
+        paymentGuideService.publishReport(submission, aiStepsJson.read(json).steps());
         entityManager.flush();
         entityManager.clear();
 
@@ -391,6 +391,18 @@ class AdminPictureGenerationTest {
     private void aiReturns(AiStep step) {
         when(parser.isAvailable()).thenReturn(true);
         when(parser.parse(anyString(), anyString(), anyList())).thenReturn(new AiStepsResult("넷플릭스", List.of(step)));
+    }
+
+    // "캡처로 보여 주기"는 관리자만 정한다. AI 답에 들어 있어도 버린다
+    @Test
+    void aiCaptureIsDropped() {
+        aiReturns(new AiStep(1, "계정", "알림", "middle", List.of(), null, null)
+                .withCapture(com.whtngml.subscription_cancel_guide.dto.StepCapture.ofId(5)));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 알림을 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        assertNull(submissionService.getReviewSteps(submission).getFirst().capture());
     }
 
     @Test

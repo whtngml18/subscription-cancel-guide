@@ -18,6 +18,8 @@ import java.util.List;
 @Component
 public class MaskRenderer {
     public static final Color GRAY = new Color(0x9A, 0xA0, 0xA6);
+    public static final Color TARGET = new Color(0xE8, 0x59, 0x0C);
+    static final int TARGET_THICKNESS = 6;
     static final int CROP_PAD = 12;
 
     public byte[] render(byte[] jpeg, List<MaskBox> boxes) {
@@ -28,6 +30,30 @@ public class MaskRenderer {
             for (MaskBox box : boxes) {
                 graphics.fillRect(box.x(), box.y(), box.width(), box.height());
             }
+        } finally {
+            graphics.dispose();
+        }
+        return encode(image);
+    }
+
+    /**
+     * 가린 그림에 누를 곳 테두리를 그린다 (안내용 실제 캡처). 테두리는 네모 바깥쪽으로 그려 버튼 글자를 덮지 않는다.
+     * 그림 밖으로 나가는 부분은 잘린다. 글씨는 쓰지 않는다.
+     */
+    public byte[] renderWithTarget(byte[] jpeg, List<MaskBox> boxes, MaskBox target) {
+        BufferedImage image = copy(decode(jpeg));
+        var graphics = image.createGraphics();
+        try {
+            graphics.setColor(GRAY);
+            for (MaskBox box : boxes) {
+                graphics.fillRect(box.x(), box.y(), box.width(), box.height());
+            }
+            graphics.setColor(TARGET);
+            int t = TARGET_THICKNESS;
+            graphics.fillRect(target.x() - t, target.y() - t, target.width() + 2 * t, t);
+            graphics.fillRect(target.x() - t, target.bottom(), target.width() + 2 * t, t);
+            graphics.fillRect(target.x() - t, target.y(), t, target.height());
+            graphics.fillRect(target.right(), target.y(), t, target.height());
         } finally {
             graphics.dispose();
         }
