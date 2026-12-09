@@ -63,6 +63,7 @@ class AdminPictureGenerationTest {
     @Autowired com.whtngml.subscription_cancel_guide.service.GuideAdminService guideAdminService;
     @Autowired jakarta.persistence.EntityManager entityManager;
     @Autowired com.whtngml.subscription_cancel_guide.service.PaymentGuideService paymentGuideService;
+    @Autowired com.whtngml.subscription_cancel_guide.repository.ServiceScreenRepository serviceScreens;
 
     private Submission pending() {
         Submission submission = submissions.save(new Submission("그림 테스트", "홈에서 오른쪽 위 프로필을 눌러요.\n멤버십 해지를 눌러요.",
@@ -321,5 +322,78 @@ class AdminPictureGenerationTest {
         entityManager.clear();
 
         assertEquals(json, submissions.findById(submission.getId()).orElseThrow().getAiStepsJson());
+    }
+
+    // ---------- 그림 4단계: 서비스 화면 모음을 이름으로 맞춰 쓴다 (AI에는 보내지 않는다) ----------
+
+    private static final ScreenSpec ACCOUNT = new ScreenSpec(ScreenSpec.Frame.PHONE_ANDROID, ScreenSpec.ScreenType.SETTINGS,
+            new ScreenSpec.Header("계정", true, List.of()),
+            List.of(new ScreenSpec.Part(ScreenSpec.PartKind.ROW, "알림", "r1c1", false),
+                    new ScreenSpec.Part(ScreenSpec.PartKind.ROW, "멤버십 해지", "r2c1", true)), null, null);
+
+    private Submission netflixReport(GuideDevice device, String rawText) {
+        serviceScreens.save(new com.whtngml.subscription_cancel_guide.domain.ServiceScreen(
+                subscriptionRepository.findBySlug("netflix").orElseThrow(), ACCOUNT, java.time.LocalDate.now()));
+        Submission submission = submissions.save(new Submission("넷플릭스", rawText, null, Set.of(CancelChannel.APP), null, null));
+        submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, device, null);
+        return submission;
+    }
+
+    private void aiReturns(AiStep step) {
+        when(parser.isAvailable()).thenReturn(true);
+        when(parser.parse(anyString(), anyString(), anyList())).thenReturn(new AiStepsResult("넷플릭스", List.of(step)));
+    }
+
+    @Test
+    void collectionSpecIsUsedWhenNameAndTargetMatch() {
+        aiReturns(new AiStep(1, "계정", "알림", "middle", List.of(), null, null));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 알림을 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        assertEquals(List.of(ACCOUNT.retarget("알림").orElseThrow()), storedSpecs(submission));
+    }
+
+    @Test
+    void ownCaptureSpecBeatsCollection() {
+        aiReturns(new AiStep(1, "계정", "멤버십 해지", "middle", List.of(), 1, null, aiSpec("멤버십 해지")));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 멤버십 해지를 눌러요.");
+        screenshots.save(new SubmissionScreenshot(submission, 1, new byte[]{1}));
+
+        submissionService.generatePicture(submission.getId());
+
+        assertEquals(List.of(aiSpec("멤버십 해지").withFrame(ScreenSpec.Frame.PHONE_ANDROID)), storedSpecs(submission));
+    }
+
+    @Test
+    void collectionNeedsSameFrame() {
+        aiReturns(new AiStep(1, "계정", "알림", "middle", List.of(), null, null));
+        Submission submission = netflixReport(GuideDevice.IOS, "계정에서 알림을 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        assertEquals(List.of(ScreenSpec.fromStep("계정", "알림", "middle", List.of(), ScreenSpec.Frame.PHONE_IOS)), storedSpecs(submission));
+    }
+
+    @Test
+    void collectionNeedsTargetInScreen() {
+        aiReturns(new AiStep(1, "계정", "구독 취소", "middle", List.of(), null, null));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 구독 취소를 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        assertEquals(List.of(ScreenSpec.fromStep("계정", "구독 취소", "middle", List.of(), ScreenSpec.Frame.PHONE_ANDROID)),
+                storedSpecs(submission));
+    }
+
+    @Test
+    void collectionIsNotSentToAi() {
+        aiReturns(new AiStep(1, "계정", "멤버십 해지", "middle", List.of(), null, null));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 멤버십 해지를 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        verify(parser).parse(anyString(), org.mockito.ArgumentMatchers.argThat(text -> !text.contains("알림")), anyList());
+        assertEquals(List.of(ACCOUNT), storedSpecs(submission));
     }
 }

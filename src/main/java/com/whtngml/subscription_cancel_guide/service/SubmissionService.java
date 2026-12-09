@@ -46,6 +46,7 @@ public class SubmissionService {
     private final AiStepsJson aiStepsJson;
     private final StepParser stepParser;
     private final PaymentGuideService paymentGuideService;
+    private final ServiceScreenService serviceScreens;
 
     @Transactional
     public Long submit(SubmissionForm form, IconImage icon) {
@@ -91,10 +92,12 @@ public class SubmissionService {
     /**
      * 단계마다 그림 명세를 붙인다. AI 명세는 그 단계에만 맞춘 캡처가 있고 누를 곳이 글의 버튼과 같을 때만 쓴다
      * (글이 뼈대). 캡처 한 장을 여러 단계에 붙였다면 보이지 않는 화면을 지어냈을 수 있어 쓰지 않는다.
-     * 그 밖에는 단계 값으로 기본 그림을 만든다. 기기 틀은 제보 환경의 기기를 따른다.
+     * 그다음은 같은 이름 서비스의 화면 모음(같은 틀·같은 화면 이름에 누를 버튼이 있을 때, 누를 곳만 옮김),
+     * 그 밖에는 단계 값으로 기본 그림을 만든다. 기기 틀은 제보 환경의 기기를 따른다. 모음은 AI에 보내지 않는다.
      */
     private AiStepsResult withScreens(AiStepsResult result, Submission submission, boolean hasScreenshots) {
         GuideDevice device = submission.hasGuideContext() ? submission.getGuideDevice() : null;
+        Long serviceId = findSameNameSubscription(submission).map(Subscription::getId).orElse(null);
         Map<Integer, Long> imageUses = result.steps().stream().filter(step -> step.image() != null)
                 .collect(Collectors.groupingBy(AiStep::image, Collectors.counting()));
         List<AiStep> steps = result.steps().stream().map(step -> {
@@ -102,7 +105,10 @@ public class SubmissionService {
             boolean ownCapture = step.image() != null && imageUses.get(step.image()) == 1;
             boolean usable = hasScreenshots && ownCapture && spec != null && step.target().equals(spec.targetLabel());
             if (!usable) {
-                return step.withSpec(ScreenSpec.fromStep(step.screen(), step.target(), step.position(), step.otherMenus(), frame(device)));
+                ScreenSpec fromCollection = serviceId == null ? null
+                        : serviceScreens.match(serviceId, frame(device), step.screen(), step.target()).orElse(null);
+                return step.withSpec(fromCollection != null ? fromCollection
+                        : ScreenSpec.fromStep(step.screen(), step.target(), step.position(), step.otherMenus(), frame(device)));
             }
             return step.withSpec(device == null || device == GuideDevice.ANY ? spec : spec.withFrame(frame(device)));
         }).toList();
