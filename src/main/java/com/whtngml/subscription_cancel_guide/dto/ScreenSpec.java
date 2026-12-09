@@ -121,6 +121,37 @@ public record ScreenSpec(Frame frame, ScreenType screenType, Header header, List
         return new ScreenSpec(frame, ScreenType.LIST, new Header(screen, false, actions), parts, null, null);
     }
 
+    /**
+     * 누를 곳을 이름이 target과 똑같은(앞뒤 공백 무시) 것으로 옮긴 명세. 찾는 순서는 위쪽 버튼 → 부품 → 탭 → 팝업 버튼.
+     * 없으면 빈 값 (비슷한 이름을 맞추거나 메뉴를 새로 만들지 않는다)
+     */
+    public java.util.Optional<ScreenSpec> retarget(String target) {
+        String name = target == null ? "" : target.strip();
+        String kind = header.actions().stream().anyMatch(action -> name.equals(action.label())) ? "action"
+                : parts.stream().anyMatch(part -> name.equals(part.label())) ? "part"
+                : tabBar != null && tabBar.items().contains(name) ? "tab"
+                : dialog != null && dialog.buttons().contains(name) ? "dialog" : null;
+        if (name.isEmpty() || kind == null) return java.util.Optional.empty();
+
+        boolean[] found = {false};
+        List<Action> newActions = header.actions().stream().map(action -> {
+            boolean hit = kind.equals("action") && !found[0] && name.equals(action.label());
+            if (hit) found[0] = true;
+            return new Action(action.label(), hit);
+        }).toList();
+        List<Part> newParts = parts.stream().map(part -> {
+            boolean hit = kind.equals("part") && !found[0] && name.equals(part.label());
+            if (hit) found[0] = true;
+            return new Part(part.kind(), part.label(), part.cell(), hit);
+        }).toList();
+        TabBar newTabBar = tabBar == null ? null
+                : new TabBar(tabBar.items(), tabBar.active(), kind.equals("tab") ? name : null);
+        Dialog newDialog = dialog == null ? null
+                : new Dialog(dialog.title(), dialog.message(), dialog.buttons(), kind.equals("dialog") ? name : null);
+        return java.util.Optional.of(new ScreenSpec(frame, screenType, new Header(header.title(), header.back(), newActions),
+                newParts, newTabBar, newDialog));
+    }
+
     /** 기기 틀만 바꾼 명세 */
     public ScreenSpec withFrame(Frame newFrame) {
         return new ScreenSpec(newFrame, screenType, header, parts, tabBar, dialog);

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -106,5 +107,56 @@ class ScreenSpecTest {
 
     private static String targetCell(ScreenSpec spec) {
         return spec.parts().stream().filter(ScreenSpec.Part::target).findFirst().orElseThrow().cell();
+    }
+
+    // 그림 4단계: 모음 그림을 다른 단계에 쓸 때 누를 곳을 단계의 버튼으로 옮긴다 (이름이 똑같을 때만)
+    private static ScreenSpec.Part row(String label, String cell, boolean target) {
+        return new ScreenSpec.Part(ScreenSpec.PartKind.ROW, label, cell, target);
+    }
+
+    private static final ScreenSpec ACCOUNT = new ScreenSpec(ScreenSpec.Frame.PHONE_ANDROID, ScreenSpec.ScreenType.SETTINGS,
+            new ScreenSpec.Header("계정", true, List.of(new ScreenSpec.Action("검색", true), new ScreenSpec.Action("프로필", false))),
+            List.of(row("알림", "r1c1", false), row("멤버십 해지", "r2c1", false)),
+            new ScreenSpec.TabBar(List.of("홈", "MY"), "MY", null),
+            new ScreenSpec.Dialog("해지할까요?", null, List.of("취소", "해지"), null));
+
+    @Test
+    void retargetMovesTargetToPart() {
+        ScreenSpec moved = ACCOUNT.retarget(" 멤버십 해지 ").orElseThrow();
+        assertEquals("멤버십 해지", moved.targetLabel());
+        assertTrue(moved.header().actions().stream().noneMatch(ScreenSpec.Action::target));
+        assertEquals(moved, ScreenSpec.read(moved.write()));
+        assertEquals(ACCOUNT.header().title(), moved.header().title());
+    }
+
+    @Test
+    void retargetToActionTabAndDialog() {
+        ScreenSpec profile = ACCOUNT.retarget("프로필").orElseThrow();
+        assertEquals(List.of(new ScreenSpec.Action("검색", false), new ScreenSpec.Action("프로필", true)), profile.header().actions());
+
+        ScreenSpec tab = ACCOUNT.retarget("MY").orElseThrow();
+        assertEquals("MY", tab.tabBar().target());
+        assertTrue(tab.header().actions().stream().noneMatch(ScreenSpec.Action::target));
+
+        ScreenSpec dialog = ACCOUNT.retarget("해지").orElseThrow();
+        assertEquals("해지", dialog.dialog().target());
+        assertNull(dialog.tabBar().target());
+        assertEquals("해지", dialog.targetLabel());
+    }
+
+    @Test
+    void retargetPrefersOrder() {
+        ScreenSpec both = new ScreenSpec(ScreenSpec.Frame.PHONE_ANDROID, ScreenSpec.ScreenType.LIST,
+                new ScreenSpec.Header("홈", false, List.of()), List.of(row("MY", "r3c1", false), row("설정", "r1c1", true)),
+                new ScreenSpec.TabBar(List.of("홈", "MY"), "홈", null), null);
+        ScreenSpec moved = both.retarget("MY").orElseThrow();
+        assertTrue(moved.parts().get(0).target());
+        assertFalse(moved.parts().get(1).target());
+        assertNull(moved.tabBar().target());
+    }
+
+    @Test
+    void retargetMissingNameIsEmpty() {
+        assertTrue(ACCOUNT.retarget("구독 취소").isEmpty());
     }
 }
