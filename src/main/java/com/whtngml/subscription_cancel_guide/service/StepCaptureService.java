@@ -1,0 +1,146 @@
+package com.whtngml.subscription_cancel_guide.service;
+
+import com.whtngml.subscription_cancel_guide.ai.AiStepsJson;
+import com.whtngml.subscription_cancel_guide.ai.StepParseException;
+import com.whtngml.subscription_cancel_guide.domain.MaskKind;
+import com.whtngml.subscription_cancel_guide.domain.MaskSource;
+import com.whtngml.subscription_cancel_guide.domain.MaskStatus;
+import com.whtngml.subscription_cancel_guide.domain.Submission;
+import com.whtngml.subscription_cancel_guide.domain.SubmissionScreenshot;
+import com.whtngml.subscription_cancel_guide.dto.AiStep;
+import com.whtngml.subscription_cancel_guide.dto.AiStepsResult;
+import com.whtngml.subscription_cancel_guide.dto.StepCapture;
+import com.whtngml.subscription_cancel_guide.mask.MaskBox;
+import com.whtngml.subscription_cancel_guide.mask.MaskBoxes;
+import com.whtngml.subscription_cancel_guide.mask.MaskBoxesJson;
+import com.whtngml.subscription_cancel_guide.mask.MaskRenderer;
+import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
+import com.whtngml.subscription_cancel_guide.repository.SubmissionScreenshotRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.awt.Dimension;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 안내 단계를 실제 캡처로 보여 주기 (설계 2026-12-09-step-capture-design.md).
+ * 검토 중에는 계획(캡처 번호, 누를 곳, 확인한 때의 캡처 판 번호)만 제보의 AI 단계 JSON에 적고,
+ * 안내용 이미지는 승인할 때 만든다.
+ */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class StepCaptureService {
+
+    private final SubmissionRepository submissions;
+    private final SubmissionScreenshotRepository screenshots;
+    private final AiStepsJson aiStepsJson;
+    private final MaskBoxesJson masksJson;
+    private final MaskRenderer renderer;
+
+    public record StepCaptureForm(int index, AiStep step, int order, int width, int height, StepCapture.Plan plan) {
+    }
+
+    public StepCaptureForm form(Long submissionId, int index) {
+        Submission submission = pendingSubmission(submissionId);
+        AiStep step = step(steps(submission), index);
+        SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
+        Dimension size = renderer.size(screenshot.getData());
+        StepCapture.Plan plan = step.capture() == null ? null : step.capture().plan();
+        return new StepCaptureForm(index, step, step.image(), size.width, size.height, plan);
+    }
+
+    @Transactional
+    public void savePlan(Long submissionId, int index, int x, int y, int width, int height, boolean confirmed) {
+        Submission submission = pendingSubmission(submissionId);
+        AiStepsResult result = steps(submission);
+        AiStep step = step(result, index);
+        SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
+        if (!confirmed) {
+            throw new StepCaptureException("개인정보를 모두 가렸는지 확인해 주세요.");
+        }
+        Dimension size = renderer.size(screenshot.getData());
+        if (x < 0 || y < 0 || width < MaskBoxes.MIN_SIZE || height < MaskBoxes.MIN_SIZE
+                || (long) x + width > size.width || (long) y + height > size.height) {
+            throw new StepCaptureException("누를 곳을 그림 위에 끌어서 그려 주세요.");
+        }
+        StepCapture plan = StepCapture.ofPlan(new StepCapture.Plan(step.image(), x, y, width, height, screenshot.getVersion()));
+        replaceStep(submission, result, index, step.withCapture(plan));
+    }
+
+    @Transactional
+    public void removePlan(Long submissionId, int index) {
+        Submission submission = pendingSubmission(submissionId);
+        AiStepsResult result = steps(submission);
+        replaceStep(submission, result, index, step(result, index).withCapture(null));
+    }
+
+    /** 지금 네모 목록과 계획의 누를 곳으로 그린 미리보기. 계획이 없으면 404 */
+    public byte[] preview(Long submissionId, int index) {
+        Submission submission = pendingSubmission(submissionId);
+        AiStep step = step(steps(submission), index);
+        if (step.capture() == null || step.capture().plan() == null) throw notFound();
+        SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
+        return renderer.renderWithTarget(screenshot.getData(), boxes(screenshot), target(step.capture().plan()));
+    }
+
+    static MaskBox target(StepCapture.Plan plan) {
+        return new MaskBox(plan.x(), plan.y(), plan.width(), plan.height(), MaskKind.OTHER, MaskSource.ADMIN, false);
+    }
+
+    private void replaceStep(Submission submission, AiStepsResult result, int index, AiStep step) {
+        List<AiStep> steps = new ArrayList<>(result.steps());
+        steps.set(index, step);
+        submission.updateAiSteps(aiStepsJson.write(new AiStepsResult(result.service(), steps)));
+    }
+
+    private Submission pendingSubmission(Long submissionId) {
+        Submission submission = submissions.findById(submissionId).orElseThrow(StepCaptureService::notFound);
+        if (!submission.isPending()) throw new ResponseStatusException(HttpStatus.CONFLICT, "검토가 끝난 제보예요.");
+        return submission;
+    }
+
+    private AiStepsResult steps(Submission submission) {
+        if (submission.getAiStepsJson() == null) throw notFound();
+        try {
+            return aiStepsJson.read(submission.getAiStepsJson(), SubmissionScreenshotProcessor.MAX_FILES);
+        } catch (StepParseException e) {
+            throw notFound();
+        }
+    }
+
+    private static AiStep step(AiStepsResult result, int index) {
+        if (index < 0 || index >= result.steps().size()) throw notFound();
+        return result.steps().get(index);
+    }
+
+    // 단계에 붙은 캡처가 개인정보 가리기를 마친 것이어야 한다
+    private SubmissionScreenshot maskedScreenshot(Long submissionId, AiStep step) {
+        if (step.image() == null) throw notFound();
+        SubmissionScreenshot screenshot = screenshots.findBySubmissionIdAndImageOrder(submissionId, step.image())
+                .orElseThrow(StepCaptureService::notFound);
+        if (screenshot.effectiveMaskStatus() != MaskStatus.DONE) throw conflict();
+        boxes(screenshot);
+        return screenshot;
+    }
+
+    private List<MaskBox> boxes(SubmissionScreenshot screenshot) {
+        try {
+            return masksJson.read(screenshot.getMasksJson());
+        } catch (IllegalStateException e) {
+            throw conflict();
+        }
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND);
+    }
+
+    private static ResponseStatusException conflict() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "캡처의 개인정보 가리기가 끝나지 않았어요.");
+    }
+}
