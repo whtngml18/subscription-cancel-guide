@@ -16,6 +16,12 @@ WORKDIR /app
 
 # 제보 시각 등이 한국 시간으로 저장되게 한다
 ENV TZ=Asia/Seoul
+
+# 제보 캡처의 개인정보(이메일·전화·카드 번호)를 글자로 찾는 OCR (이슈 #99). 한국어·영어 데이터를 함께 설치한다
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-kor tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
 
 COPY --from=build /app/build/libs/*.jar app.jar
