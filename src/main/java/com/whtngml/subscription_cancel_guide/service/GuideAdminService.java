@@ -11,6 +11,7 @@ import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.CategoryRepository;
 import com.whtngml.subscription_cancel_guide.repository.FeedbackRepository;
 import com.whtngml.subscription_cancel_guide.repository.GuideStepRepository;
+import com.whtngml.subscription_cancel_guide.repository.ServiceScreenRepository;
 import com.whtngml.subscription_cancel_guide.repository.ServiceSearchAliasRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionPlanRepository;
@@ -32,6 +33,7 @@ public class GuideAdminService {
     private final CategoryService categoryService;
     private final SubscriptionRepository subscriptionRepository;
     private final GuideStepRepository guideStepRepository;
+    private final ServiceScreenRepository serviceScreenRepository;
     private final FeedbackRepository feedbackRepository;
     private final SubmissionRepository submissionRepository;
     private final SubscriptionPlanRepository subscriptionPlanRepository;
@@ -100,6 +102,7 @@ public class GuideAdminService {
         serviceSearchAliasRepository.deleteAllBySubscription_Id(id);
         paymentGuideRepository.deleteAllBySubscription_Id(id);
         guideStepRepository.deleteAllBySubscription(subscription);
+        serviceScreenRepository.deleteAllBySubscription_Id(id);
         feedbackRepository.deleteAllBySubscription(subscription);
         submissionRepository.findAllBySubscriptionOrderByCreatedAtDesc(subscription)
                 .forEach(Submission::unlink);
