@@ -73,6 +73,37 @@
             </div>
         </section>
 
+        <section class="screen-collection">
+            <h2>화면 모음</h2>
+            <p class="muted" th:if="${screens.isEmpty()}">아직 모음에 저장한 화면이 없어요. 단계 수정 화면에서 저장할 수 있어요.</p>
+            <div class="table-wrap" th:unless="${screens.isEmpty()}">
+                <table class="admin-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">화면</th>
+                        <th scope="col">저장한 날</th>
+                        <th scope="col">그림</th>
+                        <th scope="col"><span class="visually-hidden">관리</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="screen : ${screens}">
+                        <td><b th:text="${screen.name}">계정</b>
+                            <div class="muted" th:text="${screen.spec.frameLabel()}">안드로이드 폰</div></td>
+                        <td th:text="${screen.savedAt}">2026-12-09</td>
+                        <td><div th:replace="~{fragments/screen :: screen(${screen.spec}, ${subscription.brandColor})}"></div></td>
+                        <td class="actions">
+                            <form th:action="@{/admin/guides/{id}/screens/{screenId}/delete(id=${subscription.id}, screenId=${screen.id})}"
+                                  method="post" style="display: inline" onsubmit="return confirm('이 화면을 모음에서 지울까요? 단계에 들어간 그림은 그대로예요.');">
+                                <button class="btn btn-danger btn-sm" type="submit">삭제</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
         <section th:unless="${submissions.isEmpty()}">
             <h2>제보 원문</h2>
             <p class="muted">사용자가 보낸 글이에요. 보면서 해지 단계를 입력하세요.</p>

@@ -15,6 +15,7 @@ import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
 import com.whtngml.subscription_cancel_guide.service.CategoryService;
 import com.whtngml.subscription_cancel_guide.service.FeedbackService;
 import com.whtngml.subscription_cancel_guide.service.GuideAdminService;
+import com.whtngml.subscription_cancel_guide.service.ServiceScreenService;
 import com.whtngml.subscription_cancel_guide.service.SubmissionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +52,7 @@ public class AdminGuideController {
     private final CategoryService categoryService;
     private final FeedbackService feedbackService;
     private final SubmissionService submissionService;
+    private final ServiceScreenService serviceScreenService;
 
     // ---------- 서비스 목록 ----------
 
@@ -172,6 +174,41 @@ public class AdminGuideController {
         return showStepForm(subscription, stepId, model);
     }
 
+    // ---------- 서비스 화면 모음 (설계 2026-12-09-service-screen-collection-design.md) ----------
+
+    // DB에 저장된 단계 그림을 모음에 넣는다. 같은 화면이 다르면 두 그림을 나란히 보여 주고 overwrite로 다시 받는다.
+    @PostMapping("/{id}/steps/{stepId}/save-screen")
+    public String saveScreen(@PathVariable Long id, @PathVariable Long stepId,
+                             @RequestParam(defaultValue = "false") boolean overwrite,
+                             Model model, RedirectAttributes redirectAttributes) {
+        ServiceScreenService.SaveResult result = serviceScreenService.saveFromStep(id, stepId, overwrite);
+        if (result.status() == ServiceScreenService.Status.CONFLICT) {
+            model.addAttribute("form", GuideStepForm.from(guideAdminService.getStep(id, stepId)));
+            model.addAttribute("screenConflictExisting", result.existing());
+            model.addAttribute("screenConflictIncoming", result.incoming());
+            model.addAttribute("error", "같은 이름의 화면이 이미 모음에 있어요. 두 그림을 비교해 보세요.");
+            return showStepForm(guideAdminService.getSubscription(id), stepId, model);
+        }
+        redirectAttributes.addFlashAttribute("message",
+                result.status() == ServiceScreenService.Status.REPLACED ? "모음 그림을 바꿨어요." : "화면 모음에 저장했어요.");
+        return "redirect:/admin/guides/" + id + "/steps/" + stepId + "/edit";
+    }
+
+    // 편집기 "모음에서 불러오기": 누를 곳을 단계 버튼으로 옮긴 명세 JSON
+    @PostMapping(value = "/{id}/screens/{screenId}/for-step", produces = "application/json")
+    @ResponseBody
+    public String screenForStep(@PathVariable Long id, @PathVariable Long screenId,
+                                @RequestParam(defaultValue = "") String targetLabel) {
+        return serviceScreenService.forStep(id, screenId, targetLabel).write();
+    }
+
+    @PostMapping("/{id}/screens/{screenId}/delete")
+    public String deleteScreen(@PathVariable Long id, @PathVariable Long screenId, RedirectAttributes redirectAttributes) {
+        serviceScreenService.delete(id, screenId);
+        redirectAttributes.addFlashAttribute("message", "화면 모음에서 지웠어요.");
+        return "redirect:/admin/guides/" + id + "/edit";
+    }
+
     @PostMapping("/{id}/steps/{stepId}/edit")
     public String updateStep(@PathVariable Long id,
                              @PathVariable Long stepId,
@@ -242,6 +279,7 @@ public class AdminGuideController {
         if (subscription != null) {
             model.addAttribute("steps", guideAdminService.getSteps(subscription));
             model.addAttribute("submissions", submissionService.getApprovedSubmissions(subscription));
+            model.addAttribute("screens", serviceScreenService.list(subscription.getId()));
         }
         return "admin/subscription-form";
     }
@@ -249,6 +287,9 @@ public class AdminGuideController {
     private String showStepForm(Subscription subscription, Long stepId, Model model) {
         model.addAttribute("subscription", subscription);
         model.addAttribute("stepId", stepId);
+        model.addAttribute("screens", serviceScreenService.list(subscription.getId()));
+        // 모음 저장 버튼은 DB에 저장된 단계 그림이 있을 때만 (편집 중인 그림이 아니라)
+        model.addAttribute("storedSpec", stepId == null ? null : guideAdminService.getStep(subscription.getId(), stepId).getScreenSpec());
         return "admin/step-form";
     }
 

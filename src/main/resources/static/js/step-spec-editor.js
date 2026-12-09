@@ -252,6 +252,23 @@
         fillFromJson();
         schedulePreview();
     });
+    // 모음에서 불러오기: 서버가 누를 곳을 단계 버튼으로 옮긴 명세를 돌려준다
+    var loader = editor.querySelector('[data-spec-load]');
+    if (loader) {
+        loader.addEventListener('change', function () {
+            if (!loader.value) return;
+            post(loader.value, { targetLabel: stepValue('targetLabel') }).then(function (specJson) {
+                json.value = specJson;
+                fill(JSON.parse(specJson));
+                preview();
+            }).catch(function () {
+                specPreview.textContent = '모음 그림을 불러오지 못했어요.';
+            }).then(function () {
+                loader.value = '';
+            });
+        });
+    }
+
     var targetLabel = document.getElementById('targetLabel');
     if (targetLabel) targetLabel.addEventListener('input', schedulePreview);
 
