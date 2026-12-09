@@ -41,11 +41,14 @@ public class UserSubscriptionController {
     private final UserAlertPreferenceService alertPreferences;
     private final CalculatorService calculator;
     private final UsageTrackingService usageTracking;
+    private final com.whtngml.subscription_cancel_guide.device.DeviceUsageService deviceUsage;
 
     public UserSubscriptionController(UserAccountService accounts, UserSubscriptionService subscriptions,
                                       SubscriptionPlanRepository plans, PlanRecommendationService recommendations,
                                       UserAlertPreferenceService alertPreferences, CalculatorService calculator,
-                                      UsageTrackingService usageTracking) {
+                                      UsageTrackingService usageTracking,
+                                      com.whtngml.subscription_cancel_guide.device.DeviceUsageService deviceUsage) {
+        this.deviceUsage = deviceUsage;
         this.accounts = accounts;
         this.subscriptions = subscriptions;
         this.plans = plans;
@@ -61,6 +64,8 @@ public class UserSubscriptionController {
         model.addAttribute("account", owner);
         model.addAttribute("subscription", subscriptions.get(owner, id));
         model.addAttribute("usageRecords", usageTracking.history(owner, id));
+        model.addAttribute("deviceUsage", com.whtngml.subscription_cancel_guide.device.UsageSummary.of(
+                deviceUsage.recent(subscriptions.get(owner, id), 30)));
         model.addAttribute("usageForm", new UsageRecordForm());
         return "subscription-usage";
     }
@@ -73,6 +78,8 @@ public class UserSubscriptionController {
             model.addAttribute("account", owner);
             model.addAttribute("subscription", subscriptions.get(owner, id));
             model.addAttribute("usageRecords", usageTracking.history(owner, id));
+            model.addAttribute("deviceUsage", com.whtngml.subscription_cancel_guide.device.UsageSummary.of(
+                    deviceUsage.recent(subscriptions.get(owner, id), 30)));
             model.addAttribute("usageForm", form);
             return "subscription-usage";
         }

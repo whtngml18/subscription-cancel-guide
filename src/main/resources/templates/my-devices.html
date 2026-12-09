@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: pageHead('연결된 기기 | 구독 안내도','구독 앱 사용 시간을 보내는 기기를 연결하고 관리하세요.','/my/devices')}"></head>
+<body class="compact-page compact-form catalog-page">
+<header th:replace="~{fragments/layout :: appHeader('my')}"></header>
+<main class="my-subscriptions-page account-page">
+  <p class="eyebrow">DEVICES</p><h1>연결된 기기</h1>
+  <p class="settings-intro">안드로이드 앱·브라우저 확장 같은 기기를 연결하면, 등록한 구독을 얼마나 쓰는지 사용 기록에 자동으로 쌓여요.</p>
+  <p class="alert-error" role="alert" th:if="${error}" th:text="${error}">오류</p>
+  <p class="flash" role="status" th:if="${message}" th:text="${message}">처리했어요.</p>
+
+  <section class="account-details panel" th:if="${linkCode}" aria-label="연결 코드">
+    <div class="account-detail-row"><span>연결 코드</span><strong class="device-link-code" th:text="${linkCode}">123456</strong></div>
+    <p class="field-help" th:text="${linkCodeExpires} + '까지 기기에 입력해 주세요. 한 번 쓰면 사라져요.'">10분 안에 입력해 주세요.</p>
+  </section>
+
+  <section class="panel add-subscription" aria-label="기기 연결">
+    <h2>새 기기 연결</h2>
+    <p>등록한 구독 서비스의 앱·사이트를 날짜별로 몇 분, 몇 번 썼는지만 받아요. 다른 앱 목록, 보고 있는 내용, 시각별 기록은 받지 않아요. 연결은 언제든 해제할 수 있고, 해제할 때 받은 기록을 지울 수 있어요.</p>
+    <form th:action="@{/my/devices/link-code}" method="post">
+      <label class="register-alert-choice"><input type="checkbox" name="agree" value="true"> 위 수집 항목에 동의해요</label>
+      <button class="btn btn-primary" type="submit">동의하고 연결 코드 받기</button>
+    </form>
+  </section>
+
+  <section class="delivery-history" aria-label="연결된 기기 목록">
+    <h2>연결된 기기</h2>
+    <p class="my-empty" th:if="${devices.isEmpty()}">아직 연결된 기기가 없어요.</p>
+    <article class="delivery-row" th:each="device : ${devices}">
+      <strong th:text="${device.deviceName}">Pixel 8</strong>
+      <span th:text="${device.source.label()}">안드로이드 앱</span>
+      <small th:if="${device.revokedAt != null}">연결 해제됨</small>
+      <small th:if="${device.revokedAt == null}" th:text="${device.lastSeenAt == null} ? '아직 받은 기록 없음' : '마지막 전송 ' + ${#temporals.format(device.lastSeenAt, 'M월 d일 HH:mm')}">마지막 전송</small>
+      <form th:if="${device.revokedAt == null}" th:action="@{/my/devices/{id}/revoke(id=${device.id})}" method="post">
+        <label class="register-alert-choice"><input type="checkbox" name="deleteUsage" value="true"> <span th:text="${device.source.label()} + '에서 받은 기록도 모두 지우기'">안드로이드 앱에서 받은 기록도 모두 지우기</span></label>
+        <button class="btn btn-secondary btn-small" type="submit">연결 해제</button>
+      </form>
+    </article>
+  </section>
+  <a class="login-back" th:href="@{/my/account}">내 정보로 돌아가기</a>
+</main>
+</body>
+</html>

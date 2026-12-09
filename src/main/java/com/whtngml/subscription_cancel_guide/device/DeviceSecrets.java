@@ -16,9 +16,31 @@ public final class DeviceSecrets {
     private DeviceSecrets() {
     }
 
-    /** 6자리 숫자 연결 코드 */
+    // 헷갈리는 0·O·1·I·L·U를 뺀 30글자. 8자리면 약 6,500억 가지라 여러 IP로 맞혀 보는 것도 사실상 불가능하다
+    static final String CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+    public static final int CODE_LENGTH = 8;
+
+    /** 8자리 연결 코드 (대문자·숫자) */
     public static String newCode() {
-        return String.format("%06d", RANDOM.nextInt(1_000_000));
+        StringBuilder code = new StringBuilder(CODE_LENGTH);
+        for (int i = 0; i < CODE_LENGTH; i++) code.append(CODE_ALPHABET.charAt(RANDOM.nextInt(CODE_ALPHABET.length())));
+        return code.toString();
+    }
+
+    /** 입력한 코드를 비교할 모양으로: 대문자로 바꾸고 공백·하이픈 등 글자·숫자가 아닌 것을 뺀다 */
+    public static String normalizeCode(String raw) {
+        if (raw == null) return "";
+        StringBuilder code = new StringBuilder();
+        for (char ch : raw.toUpperCase(java.util.Locale.ROOT).toCharArray()) {
+            if ((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9')) code.append(ch);
+        }
+        return code.toString();
+    }
+
+    public static boolean wellFormedCode(String normalized) {
+        if (normalized.length() != CODE_LENGTH) return false;
+        for (char ch : normalized.toCharArray()) if (CODE_ALPHABET.indexOf(ch) < 0) return false;
+        return true;
     }
 
     /** 32바이트 무작위 기기 토큰 (base64url, 패딩 없음) */
