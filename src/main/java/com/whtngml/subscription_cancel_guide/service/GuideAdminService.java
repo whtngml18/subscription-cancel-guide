@@ -43,6 +43,7 @@ public class GuideAdminService {
     private final ServiceSearchAliasRepository serviceSearchAliasRepository;
     private final com.whtngml.subscription_cancel_guide.repository.PaymentGuideRepository paymentGuideRepository;
     private final StepCaptureService stepCaptures;
+    private final com.whtngml.subscription_cancel_guide.repository.ServiceIdentifierRepository serviceIdentifierRepository;
 
     // ---------- 서비스 ----------
 
@@ -108,6 +109,7 @@ public class GuideAdminService {
                 .forEach(guide -> captureIds.addAll(stepCaptures.captureIds(guide.getIllustrationJson())));
         subscriptionPlanRepository.deleteAllBySubscription_Id(id);
         serviceSearchAliasRepository.deleteAllBySubscription_Id(id);
+        serviceIdentifierRepository.deleteAllBySubscription_Id(id);
         paymentGuideRepository.deleteAllBySubscription_Id(id);
         guideStepRepository.deleteAllBySubscription(subscription);
         serviceScreenRepository.deleteAllBySubscription_Id(id);
