@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: adminHead(${subscription.name} + ' 기기 식별자 | 구독 해지 가이드')}"></head>
+<body class="compact-page compact-admin compact-wide">
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+
+<main class="wrap-wide">
+    <p class="alert-error" role="alert" th:if="${error}" th:text="${error}">오류</p>
+    <p class="flash" role="status" th:if="${message}" th:text="${message}">처리했어요.</p>
+
+    <nav class="breadcrumb" aria-label="위치">
+        <ol>
+            <li><a th:href="@{/admin/guides}">가이드 관리</a></li>
+            <li><a th:href="@{/admin/guides/{id}/edit(id=${subscription.id})}" th:text="${subscription.name}">서비스</a></li>
+            <li aria-current="page">기기 식별자</li>
+        </ol>
+    </nav>
+
+    <div class="page-bar">
+        <h1 th:text="${subscription.name} + ' 기기 식별자'">기기 식별자</h1>
+    </div>
+    <p class="muted">기기(안드로이드 앱, 브라우저 확장 등)가 이 서비스를 알아보는 값이에요. 사용자가 이 서비스를 내 구독에 등록하고 기기를 연결하면, 이 값으로 사용 시간을 재요.</p>
+
+    <section class="form-section">
+        <h2 style="margin-top: 0">등록된 값</h2>
+        <p class="muted" th:if="${identifiers.isEmpty()}">아직 등록된 값이 없어요.</p>
+        <table class="admin-table" th:unless="${identifiers.isEmpty()}">
+            <thead><tr><th>종류</th><th>값</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="identifier : ${identifiers}">
+                <td th:text="${identifier.kind.label()}">안드로이드 앱</td>
+                <td><code th:text="${identifier.value}">com.example</code></td>
+                <td>
+                    <form th:action="@{/admin/guides/{id}/identifiers/{identifierId}/delete(id=${subscription.id},identifierId=${identifier.id})}" method="post">
+                        <button class="btn btn-secondary btn-small" type="submit">지우기</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="form-section">
+        <h2 style="margin-top: 0">값 추가</h2>
+        <form th:action="@{/admin/guides/{id}/identifiers(id=${subscription.id})}" method="post">
+            <label>종류
+                <select name="kind">
+                    <option th:each="kind : ${kinds}" th:value="${kind.name()}" th:text="${kind.label()}">안드로이드 앱</option>
+                </select>
+            </label>
+            <label>값
+                <input type="text" name="value" maxlength="200" required placeholder="예: com.netflix.mediaclient, netflix.com">
+            </label>
+            <p class="field-help">사이트 주소는 https://, www., 끝의 /를 빼고 저장해요. 공식 앱 스토어·사이트에서 확인한 값만 넣어 주세요.</p>
+            <button class="btn btn-primary" type="submit">추가</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
