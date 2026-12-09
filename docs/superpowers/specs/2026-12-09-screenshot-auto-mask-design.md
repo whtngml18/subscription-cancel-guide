@@ -30,7 +30,7 @@
 
 - 네모 하나: `x`, `y`, `width`, `height`(저장된 JPEG 픽셀 기준, 최대 1280px), `kind`(아래 종류), `source`(`OCR` / `AI` / `ADMIN`), `checked`(개인정보 아님 확인을 이미 요청해 거절된 네모면 true).
 - `kind`: `EMAIL`(이메일), `PHONE`(전화번호), `CARD`(카드·계좌 번호), `NAME`(이름·닉네임·아이디), `ADDRESS`(주소), `BIRTH`(생년월일), `PHOTO`(프로필 사진·얼굴), `OTHER`(그 밖의 개인정보), `MANUAL`(관리자가 직접).
-- 운영 DB의 기존 캡처는 `mask_status`가 비어 있다. 비어 있으면 `PENDING`으로 본다. 칸 추가는 `data-mysql.sql`에 다시 실행해도 안전한 문장으로 넣는다(`ddl-auto: update`도 칸을 더하지만 기존 행 기본값을 확실히 하려고).
+- 운영 DB의 기존 캡처는 `mask_status`가 비어 있다. 비어 있으면 `PENDING`으로 본다. 칸은 `ddl-auto: update`가 더하고(`mask_attempts`는 `@ColumnDefault("0")`), `data-mysql.sql`은 비어 있는 `mask_status`를 `PENDING`으로 채우는 UPDATE만 둔다(다시 실행해도 안전).
 - 지우는 규칙(승인·반려·30일)은 그대로다. 원본과 네모 목록이 한 행이라 함께 지워진다.
 
 ## 3. 흐름
