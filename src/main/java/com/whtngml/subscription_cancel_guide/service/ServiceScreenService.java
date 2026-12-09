@@ -51,7 +51,8 @@ public class ServiceScreenService {
             screen.replace(incoming, today);
             return new SaveResult(Status.SAME, existing, incoming);
         }
-        if (!overwrite) {
+        // 지금 모음 그림이 검사에 걸리면(형식이 바뀐 경우) 비교할 수도, 목록에서 지울 수도 없으므로 바로 바꾼다
+        if (!overwrite && existing != null) {
             return new SaveResult(Status.CONFLICT, existing, incoming);
         }
         screen.replace(incoming, today);

@@ -172,4 +172,20 @@ class ServiceScreenServiceTest {
 
         assertEquals(0, screens.count());
     }
+
+    @Test
+    void brokenStoredSpecIsReplacedOnSave() {
+        // 저장된 모음 그림이 나중에 검사에 걸리면 목록에서 안 보여 지울 수 없으므로, 다시 저장할 때 바꾼다 (최종 리뷰)
+        ScreenSpec spec = account(ScreenSpec.Frame.PHONE_ANDROID, "알림", "멤버십 해지");
+        Long step = stepWith(31, spec);
+        service.saveFromStep(netflix(), step, false);
+        entityManager.flush();
+        entityManager.createNativeQuery("UPDATE service_screen SET spec_json = '{\"header\":{}}'").executeUpdate();
+        entityManager.clear();
+
+        var result = service.saveFromStep(netflix(), step, false);
+
+        assertEquals(ServiceScreenService.Status.REPLACED, result.status());
+        assertEquals(spec, service.list(netflix()).getFirst().getSpec());
+    }
 }
