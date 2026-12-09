@@ -43,7 +43,8 @@ public class GuideStepForm {
         this.otherMenus = otherMenus == null ? null : otherMenus.replace("\r\n", "\n").replace('\r', '\n');
     }
 
-    // 화면 명세(ScreenSpec JSON). 있으면 새 그림으로 그린다
+    // 화면 명세(ScreenSpec JSON). 있으면 새 그림으로 그린다. 비우면 예전 그림
+    @Size(max = 4000, message = "그림 명세는 4000자까지 쓸 수 있어요.")
     private String screenSpecJson;
 
     public ScreenSpec getScreenSpec() {

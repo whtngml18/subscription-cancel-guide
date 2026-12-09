@@ -605,3 +605,18 @@
 .screen-spec .screen-row { min-height: 40px; }
 /* 팝업이 떠 있으면 뒤 화면을 흐리게 해 팝업이 앞에 있음을 보여 준다 */
 .screen-spec .screen-device:has(.screen-dialog) :is(.screen-header, .screen-body, .screen-tabs) { opacity: .45; }
+
+/* 관리자 단계 그림 편집기 (admin/step-form.html, js/step-spec-editor.js) */
+.spec-editor .spec-mode { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
+.spec-editor h3 { font-size: var(--text-body); margin: 20px 0 8px; }
+.spec-editor .spec-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.spec-editor .spec-row > input[type="text"], .spec-editor .spec-row > textarea { flex: 1 1 160px; min-width: 0; }
+.spec-editor .spec-choice { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-sub); white-space: nowrap; }
+.spec-editor .spec-parts { list-style: none; margin: 0 0 8px; padding: 0; }
+.spec-editor .spec-json { margin-top: 16px; }
+.spec-editor .spec-json textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: var(--text-label); }
+[data-spec-preview] .field-error { margin: 0 0 8px; }
+/* 편집 칸이 길어도 미리보기가 보이게 따라 내려온다 (2단일 때만) */
+@media (min-width: 900px) {
+  .step-preview-panel { position: sticky; top: 16px; }
+}

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- 단계 그림 편집기의 미리보기 (AdminGuideController.previewScreenSpec이 fetch 응답으로 돌려준다) -->
+<div th:fragment="preview" class="spec-preview-result">
+    <p class="field-error" role="alert" th:if="${specError != null}" th:text="${specError}">오류</p>
+    <p class="field-error" role="alert" th:if="${specWarning != null}" th:text="${specWarning}">경고</p>
+    <th:block th:if="${spec != null}"><div th:replace="~{fragments/screen :: screen(${spec}, ${color})}"></div></th:block>
+</div>
+</body>
+</html>

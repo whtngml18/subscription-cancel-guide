@@ -254,7 +254,7 @@ class AdminPictureGenerationTest {
     }
 
     @Test
-    void stepSaveKeepsOnlyValidSpecAndEditingTextDropsIt() {
+    void stepSaveKeepsOnlyValidSpecAndFormCarriesIt() {
         Long netflix = subscriptionRepository.findBySlug("netflix").orElseThrow().getId();
         var valid = new AiStep(1, "홈", "프로필", "top-right", List.of(), null, null,
                 ScreenSpec.fromStep("홈", "프로필", "top-right", List.of(), ScreenSpec.Frame.PHONE_ANDROID)).toForm();
@@ -266,14 +266,14 @@ class AdminPictureGenerationTest {
         assertNotNull(steps.get(0).getScreenSpecJson());
         assertNull(steps.get(1).getScreenSpecJson());
 
-        // 글자만 고치는 단계 폼은 명세를 모르므로, 화면·버튼·위치·메뉴가 바뀌면 명세를 지워 고친 값으로 그린다
+        // 단계 폼은 그림 명세를 함께 보낸다: 보낸 명세를 저장하고, 비우면 지운다
         var same = com.whtngml.subscription_cancel_guide.dto.GuideStepForm.from(steps.get(0));
         same.setDescription("설명만 바꿈");
         guideAdminService.updateStep(netflix, steps.get(0).getId(), same);
         assertNotNull(steps.get(0).getScreenSpecJson());
-        var changed = com.whtngml.subscription_cancel_guide.dto.GuideStepForm.from(steps.get(0));
-        changed.setTargetLabel("내 정보");
-        guideAdminService.updateStep(netflix, steps.get(0).getId(), changed);
+        var cleared = com.whtngml.subscription_cancel_guide.dto.GuideStepForm.from(steps.get(0));
+        cleared.setScreenSpecJson("");
+        guideAdminService.updateStep(netflix, steps.get(0).getId(), cleared);
         assertNull(steps.get(0).getScreenSpecJson());
     }
 

@@ -80,16 +80,152 @@
                 </div>
             </fieldset>
 
+            <fieldset class="form-section spec-editor" id="specEditor">
+                <legend>안내 그림</legend>
+                <div class="spec-mode" hidden data-spec-mode>
+                    <label class="spec-choice"><input type="radio" name="pictureMode" value="phone"> 예전 그림 (위 값으로 자동)</label>
+                    <label class="spec-choice"><input type="radio" name="pictureMode" value="spec"> 화면 명세 그림</label>
+                </div>
+                <div class="spec-fields" hidden data-spec-fields>
+                    <div class="spec-row">
+                        <label class="spec-choice">기기 틀
+                            <select data-spec="frame">
+                                <option value="PHONE_ANDROID">안드로이드 폰</option>
+                                <option value="PHONE_IOS">아이폰</option>
+                                <option value="TABLET">태블릿</option>
+                                <option value="PC_WEB">PC 웹</option>
+                            </select>
+                        </label>
+                        <label class="spec-choice">화면 종류
+                            <select data-spec="screenType">
+                                <option value="LIST">목록</option>
+                                <option value="SETTINGS">설정</option>
+                                <option value="TABS">탭 화면</option>
+                                <option value="DIALOG">팝업</option>
+                                <option value="SHEET">아래에서 올라오는 창</option>
+                                <option value="WEB_PAGE">웹 페이지</option>
+                            </select>
+                        </label>
+                    </div>
+                    <p class="field-help">누를 곳은 화면 전체에서 하나만 고를 수 있어요. 이름은 위 "누를 버튼"과 같아야 저장돼요.</p>
+
+                    <h3>위쪽 막대</h3>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="title" placeholder="화면 제목" aria-label="화면 제목">
+                        <label class="spec-choice"><input type="checkbox" data-spec="back"> 뒤로가기 화살표</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="action" placeholder="오른쪽 버튼 (예: 검색)" aria-label="오른쪽 버튼 1 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="action-0" aria-label="오른쪽 버튼 1 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="action" placeholder="오른쪽 버튼 (예: 검색)" aria-label="오른쪽 버튼 2 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="action-1" aria-label="오른쪽 버튼 2 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="action" placeholder="오른쪽 버튼 (예: 검색)" aria-label="오른쪽 버튼 3 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="action-2" aria-label="오른쪽 버튼 3 누를 곳"> 누를 곳</label>
+                    </div>
+
+                    <h3>화면 안 부품</h3>
+                    <p class="field-help">칸은 화면을 3×3으로 나눈 자리예요. 세로 목록 메뉴는 보통 왼쪽 칸에 둬요.</p>
+                    <ol class="spec-parts" data-spec-parts></ol>
+                    <button class="btn btn-secondary" type="button" data-spec-add-part>부품 추가</button>
+                    <template data-spec-part-template>
+                        <li class="spec-row spec-part">
+                            <select data-part="kind" aria-label="부품 종류">
+                                <option value="ROW">목록 줄</option>
+                                <option value="TOGGLE">스위치</option>
+                                <option value="BUTTON">버튼</option>
+                                <option value="LINK">글자 링크</option>
+                                <option value="TEXT">글</option>
+                            </select>
+                            <input type="text" maxlength="50" data-part="label" placeholder="이름" aria-label="부품 이름">
+                            <select data-part="cell" aria-label="부품 칸"><option value="r1c1">위 왼쪽</option><option value="r1c2">위 가운데</option><option value="r1c3">위 오른쪽</option><option value="r2c1">가운데 왼쪽</option><option value="r2c2">가운데 가운데</option><option value="r2c3">가운데 오른쪽</option><option value="r3c1">아래 왼쪽</option><option value="r3c2">아래 가운데</option><option value="r3c3">아래 오른쪽</option></select>
+                            <label class="spec-choice"><input type="radio" name="specTarget" data-part="target" aria-label="이 부품이 누를 곳"> 누를 곳</label>
+                            <button class="btn btn-secondary" type="button" data-part="remove">삭제</button>
+                        </li>
+                    </template>
+
+                    <h3>아래 탭 막대 <span class="muted">(없으면 비워 두세요)</span></h3>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="tab" placeholder="탭 이름" aria-label="탭 1 이름">
+                        <label class="spec-choice"><input type="radio" name="specActiveTab" value="0" aria-label="탭 1 선택된 탭"> 선택된 탭</label>
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="tab-0" aria-label="탭 1 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="tab" placeholder="탭 이름" aria-label="탭 2 이름">
+                        <label class="spec-choice"><input type="radio" name="specActiveTab" value="1" aria-label="탭 2 선택된 탭"> 선택된 탭</label>
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="tab-1" aria-label="탭 2 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="tab" placeholder="탭 이름" aria-label="탭 3 이름">
+                        <label class="spec-choice"><input type="radio" name="specActiveTab" value="2" aria-label="탭 3 선택된 탭"> 선택된 탭</label>
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="tab-2" aria-label="탭 3 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="tab" placeholder="탭 이름" aria-label="탭 4 이름">
+                        <label class="spec-choice"><input type="radio" name="specActiveTab" value="3" aria-label="탭 4 선택된 탭"> 선택된 탭</label>
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="tab-3" aria-label="탭 4 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="tab" placeholder="탭 이름" aria-label="탭 5 이름">
+                        <label class="spec-choice"><input type="radio" name="specActiveTab" value="4" aria-label="탭 5 선택된 탭"> 선택된 탭</label>
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="tab-4" aria-label="탭 5 누를 곳"> 누를 곳</label>
+                    </div>
+
+                    <h3>확인 팝업 <span class="muted">(없으면 비워 두세요)</span></h3>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="dialogTitle" placeholder="팝업 제목" aria-label="팝업 제목">
+                    </div>
+                    <div class="spec-row">
+                        <textarea rows="2" maxlength="200" data-spec="dialogMessage" placeholder="팝업 설명" aria-label="팝업 설명"></textarea>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="dialogButton" placeholder="팝업 버튼 (예: 확인)" aria-label="팝업 버튼 1 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="dialog-0" aria-label="팝업 버튼 1 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="dialogButton" placeholder="팝업 버튼 (예: 확인)" aria-label="팝업 버튼 2 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="dialog-1" aria-label="팝업 버튼 2 누를 곳"> 누를 곳</label>
+                    </div>
+                    <div class="spec-row">
+                        <input type="text" maxlength="50" data-spec="dialogButton" placeholder="팝업 버튼 (예: 확인)" aria-label="팝업 버튼 3 이름">
+                        <label class="spec-choice"><input type="radio" name="specTarget" value="dialog-2" aria-label="팝업 버튼 3 누를 곳"> 누를 곳</label>
+                    </div>
+
+                    <div class="btn-row">
+                        <button class="btn btn-secondary" type="button" data-spec-reset>위 단계 값으로 다시 채우기</button>
+                    </div>
+                </div>
+                <details class="spec-json" th:open="${#fields.hasErrors('screenSpecJson')}">
+                    <summary>JSON 직접 고치기</summary>
+                    <textarea id="screenSpecJson" th:field="*{screenSpecJson}" rows="8" maxlength="4000" spellcheck="false"
+                              aria-label="그림 명세 JSON"
+                              th:attr="aria-invalid=${#fields.hasErrors('screenSpecJson')} ? 'true' : null,
+                                       aria-describedby=${#fields.hasErrors('screenSpecJson')} ? 'screenSpecJson-error' : 'screenSpecJson-help'"></textarea>
+                    <p class="field-help" id="screenSpecJson-help">비워 두면 예전 그림으로 그려요.</p>
+                </details>
+                <p class="field-error" id="screenSpecJson-error" th:if="${#fields.hasErrors('screenSpecJson')}" th:errors="*{screenSpecJson}">오류</p>
+            </fieldset>
+
             <div class="btn-row">
                 <button class="btn btn-primary" type="submit" th:text="${stepId == null ? '추가' : '저장'}">저장</button>
                 <a class="btn btn-secondary" th:href="@{/admin/guides/{id}/edit(id=${subscription.id})}">취소</a>
             </div>
         </form>
 
-        <section aria-label="미리보기">
+        <section class="step-preview-panel" aria-label="미리보기">
             <h2 style="margin-top: 0">미리보기</h2>
             <p class="muted">사용자 화면에서는 이렇게 누를 곳을 보여 줘요.</p>
-            <div id="phonePreview" th:replace="~{fragments/steps :: miniPhone(${form}, ${subscription.brandColor})}"></div>
+            <div data-phone-preview th:hidden="${form.screenSpec != null}">
+                <div id="phonePreview" th:replace="~{fragments/steps :: miniPhone(${form}, ${subscription.brandColor})}"></div>
+            </div>
+            <div data-spec-preview aria-live="polite" th:hidden="${form.screenSpec == null}"
+                 th:attr="data-preview-url=@{/admin/guides/{id}/steps/preview(id=${subscription.id})},
+                          data-default-url=@{/admin/guides/{id}/steps/default-spec(id=${subscription.id})}">
+                <th:block th:if="${form.screenSpec != null}"><div th:replace="~{fragments/screen :: screen(${form.screenSpec}, ${subscription.brandColor})}"></div></th:block>
+            </div>
         </section>
     </div>
 </main>
@@ -133,5 +269,6 @@
         });
     })();
 </script>
+<script th:src="@{/js/step-spec-editor.js(v=1)}" defer></script>
 </body>
 </html>
