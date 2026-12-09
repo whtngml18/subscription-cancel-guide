@@ -38,7 +38,7 @@ class CaptureDisplayTest {
         mvc.perform(get("/captures/{id}", capture.getId()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("image/jpeg"))
-                .andExpect(header().string("Cache-Control", "max-age=31536000, public, immutable"))
+                .andExpect(header().string("Cache-Control", "max-age=86400, public"))
                 .andExpect(content().bytes(JPEG));
         mvc.perform(get("/captures/{id}", capture.getId() + 1000)).andExpect(status().isNotFound());
     }

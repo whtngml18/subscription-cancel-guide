@@ -80,7 +80,7 @@ class StepCaptureApprovalTest {
         SubmissionScreenshot screenshot = new SubmissionScreenshot(submission, 1, original);
         screenshot.markMasked("[]");
         screenshots.saveAndFlush(screenshot);
-        stepCaptures.savePlan(submission.getId(), 0, 20, 100, 120, 40, true);
+        stepCaptures.savePlan(submission.getId(), 0, 20, 100, 120, 40, screenshot.getVersion(), true);
         entityManager.flush();
         return submission;
     }

@@ -49,7 +49,9 @@ public class StepCaptureService {
     private final MaskRenderer renderer;
     private final GuideCaptureRepository captures;
 
-    public record StepCaptureForm(int index, AiStep step, int order, int width, int height, StepCapture.Plan plan) {
+    /** version은 화면을 연 때의 캡처 판 번호(폼에 숨겨 보낸다), stale은 정해 둔 계획이 지금 가린 모습과 다를 때 */
+    public record StepCaptureForm(int index, AiStep step, int order, int width, int height, StepCapture.Plan plan,
+                                  long version, boolean stale) {
     }
 
     public StepCaptureForm form(Long submissionId, int index) {
@@ -58,15 +60,20 @@ public class StepCaptureService {
         SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
         Dimension size = renderer.size(screenshot.getData());
         StepCapture.Plan plan = step.capture() == null ? null : step.capture().plan();
-        return new StepCaptureForm(index, step, step.image(), size.width, size.height, plan);
+        boolean stale = plan != null && plan.version() != screenshot.getVersion();
+        return new StepCaptureForm(index, step, step.image(), size.width, size.height, plan, screenshot.getVersion(), stale);
     }
 
     @Transactional
-    public void savePlan(Long submissionId, int index, int x, int y, int width, int height, boolean confirmed) {
+    public void savePlan(Long submissionId, int index, int x, int y, int width, int height, long seenVersion, boolean confirmed) {
         Submission submission = pendingSubmission(submissionId);
         AiStepsResult result = steps(submission);
         AiStep step = step(result, index);
         SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
+        // 관리자가 화면에서 본 그림(seenVersion)과 지금 가린 모습이 다르면 확인한 것이 아니다
+        if (seenVersion != screenshot.getVersion()) {
+            throw new StepCaptureException("가린 곳이 바뀌었어요. 다시 확인해 주세요.");
+        }
         if (!confirmed) {
             throw new StepCaptureException("개인정보를 모두 가렸는지 확인해 주세요.");
         }
@@ -84,6 +91,33 @@ public class StepCaptureService {
         Submission submission = pendingSubmission(submissionId);
         AiStepsResult result = steps(submission);
         replaceStep(submission, result, index, step(result, index).withCapture(null));
+    }
+
+    /**
+     * 정해 둔 계획 중 지금 가린 모습과 달라진 단계 번호(0부터). 승인하면 빠지므로 검토 화면에서 미리 알린다.
+     * 캡처가 없거나, 가림 끝이 아니거나, 판 번호가 다르면 달라진 것으로 본다.
+     */
+    public Set<Integer> stalePlans(Submission submission) {
+        if (submission.getAiStepsJson() == null) return Set.of();
+        List<AiStep> steps;
+        try {
+            steps = aiStepsJson.read(submission.getAiStepsJson(), SubmissionScreenshotProcessor.MAX_FILES).steps();
+        } catch (StepParseException e) {
+            return Set.of();
+        }
+        Set<Integer> stale = new HashSet<>();
+        for (int index = 0; index < steps.size(); index++) {
+            StepCapture capture = steps.get(index).capture();
+            if (capture == null || capture.plan() == null) continue;
+            StepCapture.Plan plan = capture.plan();
+            SubmissionScreenshot screenshot = screenshots
+                    .findBySubmissionIdAndImageOrder(submission.getId(), plan.order()).orElse(null);
+            if (screenshot == null || screenshot.effectiveMaskStatus() != MaskStatus.DONE
+                    || screenshot.getVersion() != plan.version()) {
+                stale.add(index);
+            }
+        }
+        return stale;
     }
 
     /** 지금 네모 목록과 계획의 누를 곳으로 그린 미리보기. 계획이 없으면 404 */

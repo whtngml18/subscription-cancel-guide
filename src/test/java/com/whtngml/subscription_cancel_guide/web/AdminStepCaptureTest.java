@@ -52,6 +52,7 @@ class AdminStepCaptureTest {
     @Autowired SubmissionScreenshotRepository screenshots;
     @Autowired SubmissionService submissionService;
     @Autowired EntityManager entityManager;
+    @Autowired com.whtngml.subscription_cancel_guide.mask.ScreenshotMasker masker;
     @MockitoBean OcrReader ocr;
     @MockitoBean PrivacyBoxClient privacy;
 
@@ -92,8 +93,18 @@ class AdminStepCaptureTest {
         return submissionService.getReviewSteps(submissions.findById(submission.getId()).orElseThrow()).getFirst();
     }
 
+    private long currentVersion() {
+        entityManager.flush();
+        return screenshots.findById(screenshot.getId()).orElseThrow().getVersion();
+    }
+
     private org.springframework.test.web.servlet.ResultActions save(String x, String width, boolean confirmed) throws Exception {
-        var request = post(base).with(csrf()).param("x", x).param("y", "100").param("width", width).param("height", "40");
+        return save(x, width, confirmed, currentVersion());
+    }
+
+    private org.springframework.test.web.servlet.ResultActions save(String x, String width, boolean confirmed, long version) throws Exception {
+        var request = post(base).with(csrf()).param("x", x).param("y", "100").param("width", width).param("height", "40")
+                .param("version", String.valueOf(version));
         if (confirmed) request = request.param("confirmed", "true");
         return mvc.perform(request);
     }
@@ -157,6 +168,31 @@ class AdminStepCaptureTest {
                 .andExpect(redirectedUrl("/admin/submissions/" + submission.getId()))
                 .andExpect(flash().attribute("message", "이 단계는 그림으로 보여 줘요."));
         assertNull(firstStep().capture());
+    }
+
+    // 화면을 연 뒤 다른 탭에서 가린 곳이 바뀌면, 관리자가 본 그림이 아니므로 저장하지 않는다
+    @Test
+    void staleVersionIsRejected() throws Exception {
+        long seen = currentVersion();
+        mvc.perform(get(base)).andExpect(content().string(containsString("name=\"version\" value=\"" + seen + "\"")));
+        masker.addManual(submission.getId(), 1, 200, 300, 40, 40);
+
+        save("20", "120", true, seen)
+                .andExpect(flash().attribute("error", "가린 곳이 바뀌었어요. 다시 확인해 주세요."));
+        assertNull(firstStep().capture());
+    }
+
+    // 계획을 정한 뒤 가린 곳이 바뀌면 승인 전에 알린다 (승인하면 원본이 지워져 다시 정할 수 없다)
+    @Test
+    void stalePlanIsFlagged() throws Exception {
+        save("20", "120", true);
+        masker.addManual(submission.getId(), 1, 200, 300, 40, 40);
+        entityManager.flush();
+
+        mvc.perform(get("/admin/submissions/{id}", submission.getId()))
+                .andExpect(content().string(containsString("가린 곳이 바뀌어 다시 정해야 해요")));
+        mvc.perform(get(base))
+                .andExpect(content().string(containsString("가린 곳이 바뀌어 다시 정해야 해요")));
     }
 
     @Test

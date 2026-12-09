@@ -107,9 +107,12 @@
                                 </th:block>
                                 <span class="muted" th:unless="${hasCapture}">캡처 없음</span>
                             </div>
+                            <p class="alert-error" th:if="${submission.pending and stalePlans.contains(iter.index)}">
+                                가린 곳이 바뀌어 다시 정해야 해요. 그대로 승인하면 이 단계는 캡처 없이 그림으로 들어가요.
+                            </p>
                             <div class="step-capture-actions"
                                  th:if="${submission.pending and hasCapture and screenshotViews[screenshotOrders.indexOf(review.image)].done()}">
-                                <strong th:if="${review.capture != null and review.capture.plan != null}">실제 캡처로 보여 줘요</strong>
+                                <strong th:if="${review.capture != null and review.capture.plan != null and !stalePlans.contains(iter.index)}">실제 캡처로 보여 줘요</strong>
                                 <a th:href="@{/admin/submissions/{id}/steps/{index}/capture(id=${submission.id},index=${iter.index})}"
                                    th:text="${review.capture != null and review.capture.plan != null} ? '캡처 다시 정하기' : '이 캡처로 보여 주기'">이 캡처로 보여 주기</a>
                             </div>

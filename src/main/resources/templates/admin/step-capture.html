@@ -27,6 +27,7 @@
 
     <section class="form-section" th:if="${capture.plan != null}">
         <h2 style="margin-top: 0">지금 정한 모습</h2>
+        <p class="alert-error" th:if="${capture.stale}">가린 곳이 바뀌어 다시 정해야 해요. 아래에서 누를 곳을 다시 그리고 저장해 주세요.</p>
         <p class="field-help">승인하면 이 모습으로 공개 안내에 실려요. 승인 전에 가린 곳을 바꾸면 다시 정해야 해요.</p>
         <img class="mask-image step-capture-preview" th:src="${base} + '/preview'" alt="누를 곳을 표시한 미리보기"
              th:width="${capture.width}" th:height="${capture.height}">
@@ -46,6 +47,7 @@
         <form th:action="${base}" method="post" data-target-form>
             <input type="hidden" name="x"><input type="hidden" name="y">
             <input type="hidden" name="width"><input type="hidden" name="height">
+            <input type="hidden" name="version" th:value="${capture.version}">
             <label class="check-row">
                 <input type="checkbox" name="confirmed" value="true">
                 개인정보를 모두 가렸어요 (이름·이메일·전화번호·사진 등이 보이지 않아요)

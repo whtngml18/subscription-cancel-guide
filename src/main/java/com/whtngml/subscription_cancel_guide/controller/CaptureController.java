@@ -17,7 +17,7 @@ import java.time.Duration;
 
 /**
  * 공개 안내의 실제 화면 캡처. 승인 때 개인정보를 가리고 만든 이미지만 있다(원본 제보 캡처는 /admin 아래에도 내보내지 않는다).
- * 이미지를 바꾸지 않으므로 오래 캐시한다.
+ * 이미지는 바뀌지 않지만, 놓친 개인정보 때문에 지울 수 있으므로 하루만 캐시한다(지운 뒤 중간 캐시가 오래 보내지 않게).
  */
 @RestController
 @RequiredArgsConstructor
@@ -30,7 +30,7 @@ public class CaptureController {
     public ResponseEntity<byte[]> capture(@PathVariable Long id) {
         GuideCapture capture = captures.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         return ResponseEntity.ok()
-                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePublic())
                 .contentType(MediaType.parseMediaType(GuideCapture.CONTENT_TYPE))
                 .body(capture.getData());
     }

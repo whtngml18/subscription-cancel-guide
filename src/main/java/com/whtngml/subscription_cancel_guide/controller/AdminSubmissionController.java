@@ -54,6 +54,7 @@ public class AdminSubmissionController {
     private final CategoryRepository categoryRepository;
     private final CategoryService categoryService;
     private final ScreenshotMasker screenshotMasker;
+    private final com.whtngml.subscription_cancel_guide.service.StepCaptureService stepCaptures;
 
     // ---------- 검토 대기 목록 ----------
 
@@ -189,6 +190,7 @@ public class AdminSubmissionController {
         model.addAttribute("aiSteps", reviewSteps.stream().map(AiStep::toForm).toList());
         model.addAttribute("screenshotOrders", submissionService.getScreenshotOrders(submission.getId()));
         model.addAttribute("screenshotViews", screenshotMasker.views(submission.getId()));
+        model.addAttribute("stalePlans", stepCaptures.stalePlans(submission));
         model.addAttribute("pictureAvailable", submissionService.pictureAvailable());
         model.addAttribute("sameName", submissionService.findSameNameSubscription(submission).orElse(null));
         model.addAttribute("categories", categoryRepository.findAll(Sort.by("id")));

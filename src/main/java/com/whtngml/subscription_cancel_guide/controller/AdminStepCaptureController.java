@@ -45,10 +45,11 @@ public class AdminStepCaptureController {
     public String save(@PathVariable Long id, @PathVariable int index,
                        @RequestParam(defaultValue = "-1") int x, @RequestParam(defaultValue = "-1") int y,
                        @RequestParam(defaultValue = "0") int width, @RequestParam(defaultValue = "0") int height,
+                       @RequestParam(defaultValue = "-1") long version,
                        @RequestParam(defaultValue = "false") boolean confirmed,
                        RedirectAttributes redirectAttributes) {
         try {
-            stepCaptures.savePlan(id, index, x, y, width, height, confirmed);
+            stepCaptures.savePlan(id, index, x, y, width, height, version, confirmed);
             redirectAttributes.addFlashAttribute("message", "이 단계는 실제 캡처로 보여 줘요. 승인할 때 안내용 이미지가 만들어져요.");
             return "redirect:/admin/submissions/" + id;
         } catch (StepCaptureException e) {
