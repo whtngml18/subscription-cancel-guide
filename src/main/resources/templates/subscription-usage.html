@@ -14,6 +14,13 @@
       <button class="primary-link submit-entry" type="submit">이 달 사용량 저장</button>
     </form>
   </section>
+  <section class="delivery-history" aria-label="기기에서 받은 사용 기록"><h2>기기에서 받은 사용 기록 (최근 30일)</h2>
+    <p class="my-empty" th:if="${deviceUsage.empty()}">아직 연결된 기기에서 받은 기록이 없어요. <a th:href="@{/my/devices}">내 정보 &gt; 연결된 기기</a>에서 연결할 수 있어요.</p>
+    <th:block th:unless="${deviceUsage.empty()}">
+      <article class="delivery-row"><strong th:text="'사용한 날 ' + ${deviceUsage.usedDays} + '일'">사용한 날 12일</strong><span th:if="${deviceUsage.minutes != null}" th:text="${deviceUsage.minutesLabel()}">5시간</span><small th:text="'실행 ' + ${deviceUsage.launches} + '회'">실행 30회</small></article>
+      <article class="delivery-row" th:each="line : ${deviceUsage.sources}"><strong th:text="${line.source.label()}">안드로이드 앱</strong><span th:text="${line.usedDays} + '일' + (${line.minutes != null} ? ' · ' + ${line.minutesLabel()} : '')">10일</span><small th:text="'실행 ' + ${line.launches} + '회'">실행 20회</small></article>
+    </th:block>
+  </section>
   <section class="delivery-history"><h2>이전 기록</h2><article class="delivery-row" th:each="record : ${usageRecords}"><strong th:text="${#temporals.format(record.periodStart, 'yyyy년 M월')}">2026년 12월</strong><span th:text="${record.usageCount + '회'}">12회</span><small>직접 입력</small></article><p class="my-empty" th:if="${usageRecords.isEmpty()}">아직 월별 기록이 없습니다.</p></section>
   <a class="login-back" th:href="@{/my/subscriptions}">내 구독으로 돌아가기</a>
 </main>
