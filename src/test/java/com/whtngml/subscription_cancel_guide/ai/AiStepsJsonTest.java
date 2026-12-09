@@ -132,4 +132,40 @@ class AiStepsJsonTest {
                 {"steps":[{"order":1,"screen":"me@test.com","target":"해지","position":"middle"}]}"""))
                 .isInstanceOf(StepParseException.class);
     }
+
+    private static final String SPEC = """
+            {"frame":"PHONE_ANDROID","screenType":"LIST","header":{"title":"계정","back":true},
+             "parts":[{"kind":"ROW","label":"멤버십 해지","cell":"r2c1","target":true}]}""";
+
+    @Test
+    void 화면_명세_spec을_검사해서_읽는다() {
+        AiStepsResult result = aiStepsJson.read("""
+                {"steps":[{"order":1,"screen":"계정","target":"멤버십 해지","position":"middle","spec":%s}]}""".formatted(SPEC));
+
+        assertThat(result.steps().getFirst().spec()).isEqualTo(com.whtngml.subscription_cancel_guide.dto.ScreenSpec.read(SPEC));
+    }
+
+    @Test
+    void 틀린_spec은_그_단계만_spec_없이_읽는다() {
+        AiStepsResult result = aiStepsJson.read("""
+                {"steps":[
+                  {"order":1,"screen":"홈","target":"프로필","position":"top-right","spec":{"header":{"title":"홈"},"parts":[]}},
+                  {"order":2,"screen":"계정","target":"해지","position":"middle","spec":"그림"},
+                  {"order":3,"screen":"계정","target":"멤버십 해지","position":"middle","spec":{"header":{"title":"me@test.com"},"parts":[{"label":"멤버십 해지","cell":"r2c1","target":true}]}},
+                  {"order":4,"screen":"계정","target":"멤버십 해지","position":"middle","spec":{"header":{"title":"계정"},"parts":[null]}}
+                ]}""");
+
+        assertThat(result.steps()).hasSize(4);
+        assertThat(result.steps()).allSatisfy(step -> assertThat(step.spec()).isNull());
+    }
+
+    @Test
+    void spec을_쓰고_다시_읽으면_같다() {
+        var spec = com.whtngml.subscription_cancel_guide.dto.ScreenSpec.read(SPEC);
+        AiStepsResult result = new AiStepsResult("넷플릭스", List.of(
+                new AiStep(1, "계정", "멤버십 해지", "middle", List.of(), null, null, spec)));
+
+        assertThat(aiStepsJson.read(aiStepsJson.write(result))).isEqualTo(result);
+        assertThat(result.steps().getFirst().toForm().getScreenSpec()).isEqualTo(spec);
+    }
 }

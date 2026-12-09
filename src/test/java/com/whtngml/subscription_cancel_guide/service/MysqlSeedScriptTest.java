@@ -60,6 +60,8 @@ class MysqlSeedScriptTest {
         try (Connection connection = DriverManager.getConnection("jdbc:h2:mem:seed-alter;MODE=MySQL");
              Statement sql = connection.createStatement()) {
             sql.execute("CREATE TABLE service_search_alias (id BIGINT PRIMARY KEY, type VARCHAR(10) NOT NULL)");
+            sql.execute("CREATE TABLE submission (id BIGINT PRIMARY KEY, ai_steps_json VARCHAR(5000))");
+            sql.execute("CREATE TABLE payment_guide (id BIGINT PRIMARY KEY, illustration_json VARCHAR(5000))");
             for (String statement : statements()) {
                 if (isAlter(statement)) {
                     sql.execute(statement);
@@ -67,6 +69,9 @@ class MysqlSeedScriptTest {
                 }
             }
             sql.execute("INSERT INTO service_search_alias VALUES (1, 'PAYMENT_PROVIDER')");
+            String longJson = "x".repeat(20000);
+            sql.execute("INSERT INTO submission VALUES (1, '" + longJson + "')");
+            sql.execute("INSERT INTO payment_guide VALUES (1, '" + longJson + "')");
         }
     }
 
