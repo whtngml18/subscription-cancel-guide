@@ -59,3 +59,11 @@ ALTER TABLE service_search_alias MODIFY COLUMN type VARCHAR(20) NOT NULL;
 -- AI 단계 JSON에 단계마다 그림 명세가 붙어 5000자를 넘을 수 있으므로 큰 글 칸으로 바꾼다 (이슈 #93). 이미 바꿨으면 바뀌는 것이 없다.
 ALTER TABLE submission MODIFY COLUMN ai_steps_json MEDIUMTEXT;
 ALTER TABLE payment_guide MODIFY COLUMN illustration_json MEDIUMTEXT;
+
+-- 제보 캡처 개인정보 자동 가리기 (이슈 #99). 칸은 Hibernate가 더하고, 기존 캡처의 빈 상태는 "가리기 전"으로 채운다.
+-- 채운 뒤에는 바뀌는 것이 없다.
+UPDATE submission_screenshot SET mask_status = 'PENDING' WHERE mask_status IS NULL;
+
+-- 제보 캡처 개인정보 자동 가리기 (이슈 #99). 칸은 Hibernate가 더하고, 기존 캡처의 빈 상태는 "가리기 전"으로 채운다.
+-- 채운 뒤에는 바뀌는 것이 없다.
+UPDATE submission_screenshot SET mask_status = 'PENDING' WHERE mask_status IS NULL;

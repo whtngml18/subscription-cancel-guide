@@ -5,6 +5,7 @@ import com.whtngml.subscription_cancel_guide.domain.IconImage;
 import com.whtngml.subscription_cancel_guide.domain.Submission;
 import com.whtngml.subscription_cancel_guide.domain.SubmissionScreenshot;
 import com.whtngml.subscription_cancel_guide.dto.AiStep;
+import com.whtngml.subscription_cancel_guide.mask.ScreenshotMasker;
 import com.whtngml.subscription_cancel_guide.service.IconService;
 import com.whtngml.subscription_cancel_guide.service.IconValidationException;
 import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
@@ -52,6 +53,7 @@ public class AdminSubmissionController {
     private final GuideAdminService guideAdminService;
     private final CategoryRepository categoryRepository;
     private final CategoryService categoryService;
+    private final ScreenshotMasker screenshotMasker;
 
     // ---------- 검토 대기 목록 ----------
 
@@ -74,9 +76,10 @@ public class AdminSubmissionController {
         return showDetail(submission, model);
     }
 
+    // 원본은 보내지 않는다. 개인정보를 회색 네모로 가린 그림만 (가리기 전이면 404)
     @GetMapping("/{id}/screenshots/{order}")
     public ResponseEntity<byte[]> screenshot(@PathVariable Long id, @PathVariable int order) {
-        byte[] jpeg = submissionService.getScreenshot(id, order);
+        byte[] jpeg = screenshotMasker.maskedImage(id, order);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .contentType(MediaType.parseMediaType(SubmissionScreenshot.CONTENT_TYPE))
@@ -149,8 +152,10 @@ public class AdminSubmissionController {
             redirectAttributes.addFlashAttribute("error", "AI 연결이 설정되지 않아 그림을 만들 수 없어요. 단계를 직접 입력해 주세요.");
         } else {
             try {
-                submissionService.generatePicture(id);
-                redirectAttributes.addFlashAttribute("message", "단계와 안내 그림을 만들었어요. 제보 원문과 맞는지 확인해 주세요.");
+                int skipped = submissionService.generatePicture(id);
+                String message = "단계와 안내 그림을 만들었어요. 제보 원문과 맞는지 확인해 주세요.";
+                if (skipped > 0) message += " 가리기가 끝나지 않은 캡처 " + skipped + "장은 빼고 만들었어요.";
+                redirectAttributes.addFlashAttribute("message", message);
             } catch (StepParseException e) {
                 redirectAttributes.addFlashAttribute("error", e.getMessage());
             }
@@ -173,6 +178,7 @@ public class AdminSubmissionController {
         model.addAttribute("reviewSteps", reviewSteps);
         model.addAttribute("aiSteps", reviewSteps.stream().map(AiStep::toForm).toList());
         model.addAttribute("screenshotOrders", submissionService.getScreenshotOrders(submission.getId()));
+        model.addAttribute("screenshotViews", screenshotMasker.views(submission.getId()));
         model.addAttribute("pictureAvailable", submissionService.pictureAvailable());
         model.addAttribute("sameName", submissionService.findSameNameSubscription(submission).orElse(null));
         model.addAttribute("categories", categoryRepository.findAll(Sort.by("id")));

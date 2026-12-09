@@ -46,3 +46,9 @@ app:
     api-key: ${AI_API_KEY:${GEMINI_API_KEY:${FACTCHAT_API_KEY:}}}
     model: ${AI_MODEL:gemini-3.5-flash-lite}
     trailing-slash: ${AI_TRAILING_SLASH:false}
+
+  # 제보 캡처 개인정보 자동 가리기. 운영 Docker 이미지에 tesseract를 설치한다(없으면 OCR 없이 Gemini만으로 찾는다).
+  screenshot-mask:
+    tesseract-command: ${TESSERACT_COMMAND:tesseract}
+    # 테스트(build.gradle)에서는 꺼서 테스트 도중 캡처 상태가 바뀌지 않게 한다
+    job-enabled: ${SCREENSHOT_MASK_JOB_ENABLED:true}

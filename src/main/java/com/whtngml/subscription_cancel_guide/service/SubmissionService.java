@@ -18,6 +18,7 @@ import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionScreenshotRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
+import com.whtngml.subscription_cancel_guide.mask.ScreenshotMasker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -47,6 +48,7 @@ public class SubmissionService {
     private final StepParser stepParser;
     private final PaymentGuideService paymentGuideService;
     private final ServiceScreenService serviceScreens;
+    private final ScreenshotMasker masker;
 
     @Transactional
     public Long submit(SubmissionForm form, IconImage icon) {
@@ -72,13 +74,17 @@ public class SubmissionService {
 
     /**
      * 관리자 검토 화면의 [그림 만들기]: 사용자 글(+ 제보 환경)과 첨부 캡처로 AI가 단계와 그림을 만든다.
+     * 캡처는 개인정보 가리기가 끝난 것만, 가린 그림으로 보낸다. 돌려주는 값은 가리기가 안 끝나 뺀 캡처 수.
      * 실패하면 StepParseException을 그대로 던지고, 이전에 만든 단계는 그대로 둔다.
      */
     @Transactional
-    public void generatePicture(Long id) {
+    public int generatePicture(Long id) {
         Submission submission = getSubmission(id);
         if (!submission.isPending()) throw new ResponseStatusException(HttpStatus.CONFLICT, "검토가 끝난 제보예요.");
-        List<byte[]> images = screenshots.findOrders(id).stream().sorted().map(order -> getScreenshot(id, order)).toList();
+        Map<Integer, byte[]> masked = masker.maskedForAi(id);
+        List<Integer> sentOrders = List.copyOf(masked.keySet());
+        List<byte[]> images = List.copyOf(masked.values());
+        int skipped = screenshots.findOrders(id).size() - images.size();
         String rawText = submission.getRawText();
         if (submission.hasGuideContext()) {
             rawText = "[제보 환경: " + submission.getGuideMode().getLabel() + " / "
@@ -86,7 +92,13 @@ public class SubmissionService {
                     + submission.getGuideDevice().getLabel() + "]\n" + rawText;
         }
         AiStepsResult result = stepParser.parse(submission.getServiceName(), rawText, images);
-        submission.updateAiSteps(aiStepsJson.write(withScreens(result, submission, !images.isEmpty())));
+        // AI의 캡처 번호는 보낸 목록 안의 순서(1부터)라서 원래 캡처 순서 번호로 바꾼다
+        AiStepsResult renumbered = new AiStepsResult(result.service(), result.steps().stream()
+                .map(step -> step.image() == null || step.image() < 1 || step.image() > sentOrders.size()
+                        ? step : step.withImage(sentOrders.get(step.image() - 1)))
+                .toList());
+        submission.updateAiSteps(aiStepsJson.write(withScreens(renumbered, submission, !images.isEmpty())));
+        return skipped;
     }
 
     /**
@@ -162,12 +174,6 @@ public class SubmissionService {
 
     public List<Integer> getScreenshotOrders(Long submissionId) {
         return screenshots.findOrders(submissionId);
-    }
-
-    public byte[] getScreenshot(Long submissionId, int order) {
-        return screenshots.findBySubmissionIdAndImageOrder(submissionId, order)
-                .map(SubmissionScreenshot::getData)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
     @Transactional

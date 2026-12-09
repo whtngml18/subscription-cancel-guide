@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: adminHead(${submission.serviceName} + ' 캡처 가리기 | 구독 해지 가이드')}"></head>
+<body class="compact-page compact-admin compact-wide">
+<header th:replace="~{fragments/layout :: adminHeader}"></header>
+
+<main class="wrap-wide"
+      th:with="base=@{/admin/submissions/{id}/screenshots/{order}/masks(id=${submission.id},order=${view.order})},
+               imagePath=@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${view.order},v=${view.version()})}">
+    <p class="alert-error" role="alert" th:if="${error}" th:text="${error}">오류</p>
+    <p class="flash" role="status" th:if="${message}" th:text="${message}">처리했어요.</p>
+
+    <nav class="breadcrumb" aria-label="위치">
+        <ol>
+            <li><a th:href="@{/admin/submissions}">제보 검토</a></li>
+            <li><a th:href="@{/admin/submissions/{id}(id=${submission.id})}" th:text="${submission.serviceName}">서비스</a></li>
+            <li aria-current="page" th:text="${view.order} + '번 캡처 가리기'">캡처 가리기</li>
+        </ol>
+    </nav>
+
+    <div class="page-bar">
+        <h1 th:text="${view.order} + '번 캡처 가리기'">캡처 가리기</h1>
+        <span class="chip" th:if="${view.done()}" th:text="'가림 끝 · 네모 ' + ${view.boxes.size()} + '개'">가림 끝</span>
+        <span class="chip" th:if="${view.pending()}">개인정보 가리는 중</span>
+        <span class="chip" th:if="${view.failed()}">자동 가리기 실패</span>
+    </div>
+
+    <p><a th:href="@{/admin/submissions/{id}(id=${submission.id})}">← 제보로 돌아가기</a></p>
+
+    <!-- 가리기 전: 원본이 보이면 안 되므로 그림을 보여 주지 않는다 -->
+    <section class="form-section" th:if="${view.pending()}">
+        <p>개인정보 가리는 중이에요. 1~2분 뒤 새로고침해 주세요.</p>
+    </section>
+
+    <!-- 실패했거나 네모 목록이 깨졌으면 전체가 회색인 그림 -->
+    <section class="form-section" th:if="${view.failed()}">
+        <p>자동 가리기 실패. 그림 전체를 가려 두었어요.</p>
+        <img class="mask-image" th:src="${imagePath}" alt="전체를 가린 캡처" th:width="${view.width}" th:height="${view.height}">
+        <form th:if="${view.status.name() == 'FAILED'}" th:action="${base} + '/retry'" method="post">
+            <button class="btn btn-secondary" type="submit">다시 시도</button>
+        </form>
+        <form th:if="${view.broken}" th:action="${base} + '/redetect'" method="post">
+            <p class="field-help">OCR·AI가 찾은 네모를 지우고 다시 찾아요. 직접 그린 네모는 남아요.</p>
+            <button class="btn btn-secondary" type="submit">자동으로 다시 찾기</button>
+        </form>
+    </section>
+
+    <th:block th:if="${view.done()}">
+        <section class="form-section mask-editor">
+            <p class="field-help">그림 위를 끌어서 가릴 곳을 더하세요. 더한 네모는 뺄 수 없어요.</p>
+            <div class="mask-canvas" data-mask-canvas>
+                <img class="mask-image" th:src="${imagePath}" alt="개인정보를 가린 캡처" draggable="false"
+                     th:width="${view.width}" th:height="${view.height}">
+                <div class="mask-box" th:each="box, iter : ${view.boxes}"
+                     th:style="|left: ${view.percentX(box.x)}%; top: ${view.percentY(box.y)}%; width: ${view.percentX(box.width)}%; height: ${view.percentY(box.height)}%|">
+                    <span th:text="${iter.count} + '. ' + ${box.kind.label()} + ' · ' + ${box.source.label()}">1. 이메일 · AI</span>
+                </div>
+                <div class="mask-draft" data-mask-draft hidden></div>
+            </div>
+            <form th:action="${base} + '/add'" method="post" data-mask-form>
+                <input type="hidden" name="x"><input type="hidden" name="y">
+                <input type="hidden" name="width"><input type="hidden" name="height">
+            </form>
+        </section>
+
+        <section class="form-section">
+            <h2 style="margin-top: 0">가린 곳</h2>
+            <p class="muted" th:if="${view.boxes.isEmpty()}">가린 곳이 없어요. 개인정보가 보이면 그림 위를 끌어서 가려 주세요.</p>
+            <ol class="mask-list" th:unless="${view.boxes.isEmpty()}">
+                <li th:each="box, iter : ${view.boxes}">
+                    <span th:text="${box.kind.label()} + ' · ' + ${box.source.label()}">이메일 · AI</span>
+                    <form th:if="${box.source.name() != 'ADMIN' and !box.checked}"
+                          th:action="${base} + '/' + ${iter.index} + '/verify'" method="post">
+                        <button class="btn btn-secondary btn-small" type="submit">개인정보 아님 확인 요청</button>
+                    </form>
+                    <span class="muted" th:if="${box.checked}">확인함: 개인정보로 보임</span>
+                </li>
+            </ol>
+            <p class="field-help">확인 요청을 하면 서버가 그 부분만 다시 읽어 봐요. 개인정보가 아니라고 확인될 때만 네모를 빼요.</p>
+        </section>
+
+        <section class="form-section">
+            <form th:action="${base} + '/redetect'" method="post">
+                <p class="field-help">OCR·AI가 찾은 네모를 지우고 다시 찾아요. 직접 그린 네모는 남아요.</p>
+                <button class="btn btn-secondary" type="submit">자동으로 다시 찾기</button>
+            </form>
+        </section>
+    </th:block>
+</main>
+<script th:src="@{/js/screenshot-mask-editor.js(v=1)}" defer></script>
+</body>
+</html>
