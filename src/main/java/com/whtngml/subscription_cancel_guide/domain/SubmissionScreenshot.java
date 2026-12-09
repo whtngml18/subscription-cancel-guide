@@ -14,6 +14,7 @@ import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -60,6 +61,13 @@ public class SubmissionScreenshot {
     // 가릴 네모 목록 JSON (MaskBoxesJson). 원본 data는 그대로 두고 볼 때마다 칠한다
     @Column(columnDefinition = "TEXT")
     private String masksJson;
+
+    // 두 탭이나 뒤에서 처리하는 작업이 동시에 네모 목록을 고칠 때, 늦게 끝난 쪽이 예전 목록으로 덮어써
+    // 관리자 네모를 지우지 않게 한다 (판이 다르면 저장을 거절). 기존 행은 0으로 채워진다
+    @Version
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private long version;
 
     public SubmissionScreenshot(Submission submission, int imageOrder, byte[] data) {
         this.submission = submission;
