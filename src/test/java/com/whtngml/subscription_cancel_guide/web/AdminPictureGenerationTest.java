@@ -55,6 +55,7 @@ class AdminPictureGenerationTest {
     @Autowired SubmissionRepository submissions;
     @Autowired SubmissionScreenshotRepository screenshots;
     @MockitoBean StepParser parser;
+    @Autowired com.whtngml.subscription_cancel_guide.mask.ScreenshotMasker masker;
     @Autowired com.whtngml.subscription_cancel_guide.ai.AiStepsJson aiStepsJson;
     @Autowired com.whtngml.subscription_cancel_guide.service.SubmissionService submissionService;
     @Autowired com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository subscriptionRepository;
@@ -116,13 +117,61 @@ class AdminPictureGenerationTest {
         when(parser.isAvailable()).thenReturn(true);
         when(parser.parse(anyString(), anyString(), anyList())).thenReturn(twoSteps());
         Submission submission = pending();
-        screenshots.save(new SubmissionScreenshot(submission, 2, new byte[]{2}));
-        screenshots.save(new SubmissionScreenshot(submission, 1, new byte[]{1}));
+        doneCapture(submission, 2);
+        doneCapture(submission, 1);
 
         mvc.perform(post("/admin/submissions/{id}/ai-steps", submission.getId()).with(csrf()));
 
+        byte[] first = masker.maskedImage(submission.getId(), 1);
+        byte[] second = masker.maskedImage(submission.getId(), 2);
         verify(parser).parse(anyString(), anyString(), org.mockito.ArgumentMatchers.argThat(images ->
-                images.size() == 2 && images.get(0)[0] == 1 && images.get(1)[0] == 2));
+                images.size() == 2 && java.util.Arrays.equals(images.get(0), first)
+                        && java.util.Arrays.equals(images.get(1), second)));
+    }
+
+    // 가림이 끝난 캡처만 AI로 보낸다. AI가 돌려준 캡처 번호(보낸 목록 안 순서)는 원래 순서 번호로 바꾼다
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void sendsOnlyMaskedDoneScreenshots() throws Exception {
+        when(parser.isAvailable()).thenReturn(true);
+        when(parser.parse(anyString(), anyString(), anyList())).thenReturn(new AiStepsResult("그림 테스트", List.of(
+                new AiStep(1, "홈", "프로필", "top-right", List.of(), 2, null))));
+        Submission submission = pending();
+        doneCapture(submission, 1);
+        screenshots.save(new SubmissionScreenshot(submission, 2, jpeg(2)));
+        doneCapture(submission, 3);
+
+        mvc.perform(post("/admin/submissions/{id}/ai-steps", submission.getId()).with(csrf()))
+                .andExpect(flash().attribute("message", containsString("가리기가 끝나지 않은 캡처 1장은 빼고 만들었어요.")));
+
+        byte[] first = masker.maskedImage(submission.getId(), 1);
+        byte[] third = masker.maskedImage(submission.getId(), 3);
+        verify(parser).parse(anyString(), anyString(), org.mockito.ArgumentMatchers.argThat(images ->
+                images.size() == 2 && java.util.Arrays.equals(images.get(0), first)
+                        && java.util.Arrays.equals(images.get(1), third)));
+        assertEquals(3, submissionService.getReviewSteps(submission).getFirst().image());
+    }
+
+    private static byte[] jpeg(int order) {
+        try {
+            var image = new java.awt.image.BufferedImage(40, 60, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            var graphics = image.createGraphics();
+            graphics.setColor(new java.awt.Color(order * 60, 80, 120));
+            graphics.fillRect(0, 0, 40, 60);
+            graphics.dispose();
+            var output = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(image, "jpeg", output);
+            return output.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // 자동 가리기가 끝난(DONE, 네모 없음) 진짜 JPEG 캡처
+    private void doneCapture(Submission submission, int order) {
+        SubmissionScreenshot screenshot = new SubmissionScreenshot(submission, order, jpeg(order));
+        screenshot.markMasked("[]");
+        screenshots.save(screenshot);
     }
 
     @Test
@@ -196,8 +245,8 @@ class AdminPictureGenerationTest {
                 new AiStep(2, "프로필", "멤버십 해지", "middle", List.of(), 2, null, aiSpec("멤버십 해지")))));
         Submission submission = pending();
         submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, GuideDevice.IOS, null);
-        screenshots.save(new SubmissionScreenshot(submission, 1, new byte[]{1}));
-        screenshots.save(new SubmissionScreenshot(submission, 2, new byte[]{2}));
+        doneCapture(submission, 1);
+        doneCapture(submission, 2);
 
         mvc.perform(post("/admin/submissions/{id}/ai-steps", submission.getId()).with(csrf()));
 
@@ -288,7 +337,7 @@ class AdminPictureGenerationTest {
                 new AiStep(2, "프로필", "멤버십 해지", "middle", List.of(), 1, null, aiSpec("멤버십 해지")),
                 new AiStep(3, "계정", "해지", "middle", List.of(), 1, null, aiSpec("해지")))));
         Submission submission = pending();
-        screenshots.save(new SubmissionScreenshot(submission, 1, new byte[]{1}));
+        doneCapture(submission, 1);
 
         mvc.perform(post("/admin/submissions/{id}/ai-steps", submission.getId()).with(csrf()));
 
@@ -358,7 +407,7 @@ class AdminPictureGenerationTest {
     void ownCaptureSpecBeatsCollection() {
         aiReturns(new AiStep(1, "계정", "멤버십 해지", "middle", List.of(), 1, null, aiSpec("멤버십 해지")));
         Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 멤버십 해지를 눌러요.");
-        screenshots.save(new SubmissionScreenshot(submission, 1, new byte[]{1}));
+        doneCapture(submission, 1);
 
         submissionService.generatePicture(submission.getId());
 

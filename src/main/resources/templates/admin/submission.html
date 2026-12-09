@@ -41,13 +41,17 @@
                 </p>
                 <p class="muted" th:if="${screenshotOrders.isEmpty()}">캡처 없음</p>
                 <ol class="screenshot-list" th:unless="${screenshotOrders.isEmpty()}" aria-label="제보 캡처">
-                    <li th:each="order : ${screenshotOrders}">
-                        <a th:href="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${order})}"
-                           target="_blank" rel="noopener">
-                            <img th:src="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${order})}"
-                                 alt="" loading="lazy">
-                            <span th:text="${order} + '번 캡처 (새 탭)'">1번 캡처</span>
+                    <li th:each="shot : ${screenshotViews}"
+                        th:with="imagePath=@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${shot.order})}">
+                        <a th:unless="${shot.pending()}" th:href="${imagePath}" target="_blank" rel="noopener">
+                            <img th:src="${imagePath}" alt="" loading="lazy">
+                            <span th:text="${shot.order} + '번 캡처 (새 탭)'">1번 캡처</span>
                         </a>
+                        <span th:if="${shot.pending()}" class="muted" th:text="${shot.order} + '번 캡처'">1번 캡처</span>
+                        <span class="mask-status" th:if="${shot.done()}" th:text="'가림 끝 · 네모 ' + ${shot.boxes.size()} + '개'">가림 끝</span>
+                        <span class="mask-status" th:if="${shot.pending()}">개인정보 가리는 중</span>
+                        <span class="mask-status" th:if="${shot.failed()}">자동 가리기 실패</span>
+                        <a th:href="@{/admin/submissions/{id}/screenshots/{order}/masks(id=${submission.id},order=${shot.order})}">가리기 고치기</a>
                     </li>
                 </ol>
                 <div class="summary-box" style="border: 0; padding: 0">
@@ -91,12 +95,15 @@
                             </p>
                             <div class="screenshot-comparison">
                                 <div th:replace="~{fragments/steps :: picture(${step}, null)}"></div>
-                                <a th:if="${hasCapture}"
-                                   th:href="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${review.image})}"
-                                   target="_blank" rel="noopener">
-                                    <img th:src="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${review.image})}"
-                                         th:alt="${review.image} + '번 캡처 (새 탭)'" loading="lazy">
-                                </a>
+                                <th:block th:if="${hasCapture}" th:with="capturePending=${screenshotViews[screenshotOrders.indexOf(review.image)].pending()}">
+                                    <a th:unless="${capturePending}"
+                                       th:href="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${review.image})}"
+                                       target="_blank" rel="noopener">
+                                        <img th:src="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${review.image})}"
+                                             th:alt="${review.image} + '번 캡처 (새 탭)'" loading="lazy">
+                                    </a>
+                                    <span class="muted" th:if="${capturePending}">개인정보 가리는 중</span>
+                                </th:block>
                                 <span class="muted" th:unless="${hasCapture}">캡처 없음</span>
                             </div>
                         </div>

@@ -18,6 +18,10 @@ public record AiStep(int order, String screen, String target, String position, L
         this(order, screen, target, position, otherMenus, image, note, null);
     }
 
+    public AiStep withImage(Integer newImage) {
+        return new AiStep(order, screen, target, position, otherMenus, newImage, note, spec);
+    }
+
     public AiStep withSpec(ScreenSpec newSpec) {
         return new AiStep(order, screen, target, position, otherMenus, image, note, newSpec);
     }
