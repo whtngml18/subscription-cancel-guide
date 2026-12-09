@@ -113,7 +113,8 @@ public class PrivacyBoxClient {
             try {
                 return readBoxes(content, width, height);
             } catch (PrivacyBoxException e) {
-                log.warn("개인정보 위치 응답 형식 오류 ({}번째)", attempt);
+                // 이유는 정해진 종류(형식·범위·순서 등)만 남긴다. 좌표나 답 내용은 개인정보 위치라 남기지 않는다
+                log.warn("개인정보 위치 응답 형식 오류 ({}번째): {}", attempt, e.getMessage());
             }
         }
         throw new PrivacyBoxException("AI 답을 읽지 못했어요.");
@@ -177,6 +178,10 @@ public class PrivacyBoxClient {
         List<MaskBox> result = new ArrayList<>();
         for (JsonNode box : boxes) {
             JsonNode coords = box.get("box_2d");
+            // Gemini가 가끔 [[ymin,xmin,ymax,xmax]]처럼 한 겹 더 감싸 답한다. 안에 좌표가 하나뿐일 때만 풀어서 읽는다
+            if (coords != null && coords.isArray() && coords.size() == 1 && coords.get(0).isArray()) {
+                coords = coords.get(0);
+            }
             if (coords == null || !coords.isArray() || coords.size() != 4) throw new PrivacyBoxException("좌표 형식 오류");
             int[] values = new int[4];
             for (int i = 0; i < 4; i++) {
