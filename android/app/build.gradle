@@ -1,0 +1,26 @@
+plugins {
+    id 'com.android.application'
+}
+
+// 구독 사용 기록 앱: 휴대폰의 구독 앱 사용 시간을 구독 안내도 서버로 보낸다 (이슈 #110)
+android {
+    namespace = 'com.whtngml.subscriptionusage'
+    compileSdk = 37
+
+    defaultConfig {
+        applicationId = 'com.whtngml.subscriptionusage'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '0.1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.work:work-runtime:2.12.0'
+}
