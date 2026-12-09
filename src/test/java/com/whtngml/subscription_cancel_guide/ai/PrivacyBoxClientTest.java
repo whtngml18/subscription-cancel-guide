@@ -77,6 +77,24 @@ class PrivacyBoxClientTest {
         server.verify();
     }
 
+    // 실제 Gemini가 가끔 좌표를 한 겹 더 감싸 답한다 (운영 실패, 이슈 #104)
+    @Test
+    void acceptsBox2dWrappedOnce() {
+        answer("{\"boxes\":[{\"kind\":\"EMAIL\",\"box_2d\":[[100,200,150,600]]}]}");
+        assertThat(client.findBoxes(IMAGE, 500, 1000))
+                .containsExactly(new MaskBox(100, 100, 200, 50, MaskKind.EMAIL, MaskSource.AI, false));
+        server.verify();
+    }
+
+    // 감싼 배열 안에 좌표가 둘 이상이거나 숫자가 4개가 아니면 지금처럼 거절한다
+    @Test
+    void rejectsAmbiguousWrappedBox2d() {
+        answer("{\"boxes\":[{\"kind\":\"EMAIL\",\"box_2d\":[[100,200,150,600],[1,2,3,4]]}]}");
+        answer("{\"boxes\":[{\"kind\":\"EMAIL\",\"box_2d\":[[100,200,150]]}]}");
+        assertThatThrownBy(() -> client.findBoxes(IMAGE, 500, 1000)).isInstanceOf(PrivacyBoxException.class);
+        server.verify();
+    }
+
     @Test
     void retriesOnceThenSucceeds() {
         answer("모르겠어요");
