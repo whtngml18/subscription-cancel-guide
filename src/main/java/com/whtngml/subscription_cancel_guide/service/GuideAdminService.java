@@ -129,8 +129,13 @@ public class GuideAdminService {
         return guideStepRepository.existsBySubscriptionAndStepOrderAndIdNot(subscription, stepOrder, excludeStepId);
     }
 
+    // 관리자 폼으로 만들 때는 요청의 captureId를 쓰지 않는다 (실제 캡처는 승인 때만 붙는다)
     @Transactional
     public void createStep(Long subscriptionId, GuideStepForm form) {
+        createStep(subscriptionId, form, null);
+    }
+
+    private void createStep(Long subscriptionId, GuideStepForm form, Long captureId) {
         GuideStep step = new GuideStep(
                 getSubscription(subscriptionId),
                 form.getStepOrder(),
@@ -141,6 +146,7 @@ public class GuideAdminService {
                 form.getOtherMenus()
         );
         step.updateScreenSpec(checkedSpec(form));
+        step.attachCapture(captureId);
         guideStepRepository.save(step);
     }
 
@@ -154,7 +160,7 @@ public class GuideAdminService {
     @Transactional
     public void replaceSteps(Long subscriptionId, List<GuideStepForm> forms) {
         guideStepRepository.deleteAllBySubscription(getSubscription(subscriptionId));
-        forms.forEach(form -> createStep(subscriptionId, form));
+        forms.forEach(form -> createStep(subscriptionId, form, form.getCaptureId()));
     }
 
     @Transactional

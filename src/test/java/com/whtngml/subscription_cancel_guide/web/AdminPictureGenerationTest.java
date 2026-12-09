@@ -281,7 +281,7 @@ class AdminPictureGenerationTest {
                 null, Set.of(CancelChannel.APP), null, null));
         submissionService.generatePicture(submission.getId());
 
-        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false);
+        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false).subscriptionId();
 
         var steps = guideSteps.findAllBySubscriptionOrderByStepOrderAsc(subscriptionRepository.findById(subscriptionId).orElseThrow());
         assertEquals(ScreenSpec.fromStep("홈", "프로필", "top-right", List.of(), ScreenSpec.Frame.PHONE_ANDROID), steps.getFirst().getScreenSpec());
@@ -296,7 +296,7 @@ class AdminPictureGenerationTest {
         submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, GuideDevice.DESKTOP, null);
         submissionService.generatePicture(submission.getId());
 
-        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false);
+        Long subscriptionId = submissionService.approveToExisting(submission.getId(), true, false, false).subscriptionId();
 
         String json = paymentGuides.findAllBySubscription_IdOrderByRouteAscModeAscIdAsc(subscriptionId).stream()
                 .filter(guide -> guide.getDevice() == GuideDevice.DESKTOP).findFirst().orElseThrow().getIllustrationJson();
@@ -366,7 +366,7 @@ class AdminPictureGenerationTest {
         submission.recordGuideContext(GuideMode.CANCEL, PaymentRoute.WEBSITE, GuideDevice.DESKTOP, null);
         submission.approve(subscriptionRepository.findBySlug("netflix").orElseThrow());
         entityManager.flush();
-        paymentGuideService.publishReport(submission);
+        paymentGuideService.publishReport(submission, aiStepsJson.read(json).steps());
         entityManager.flush();
         entityManager.clear();
 

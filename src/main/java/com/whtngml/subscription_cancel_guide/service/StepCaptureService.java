@@ -2,6 +2,7 @@ package com.whtngml.subscription_cancel_guide.service;
 
 import com.whtngml.subscription_cancel_guide.ai.AiStepsJson;
 import com.whtngml.subscription_cancel_guide.ai.StepParseException;
+import com.whtngml.subscription_cancel_guide.domain.GuideCapture;
 import com.whtngml.subscription_cancel_guide.domain.MaskKind;
 import com.whtngml.subscription_cancel_guide.domain.MaskSource;
 import com.whtngml.subscription_cancel_guide.domain.MaskStatus;
@@ -14,6 +15,7 @@ import com.whtngml.subscription_cancel_guide.mask.MaskBox;
 import com.whtngml.subscription_cancel_guide.mask.MaskBoxes;
 import com.whtngml.subscription_cancel_guide.mask.MaskBoxesJson;
 import com.whtngml.subscription_cancel_guide.mask.MaskRenderer;
+import com.whtngml.subscription_cancel_guide.repository.GuideCaptureRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionScreenshotRepository;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +43,7 @@ public class StepCaptureService {
     private final AiStepsJson aiStepsJson;
     private final MaskBoxesJson masksJson;
     private final MaskRenderer renderer;
+    private final GuideCaptureRepository captures;
 
     public record StepCaptureForm(int index, AiStep step, int order, int width, int height, StepCapture.Plan plan) {
     }
@@ -86,6 +89,51 @@ public class StepCaptureService {
         if (step.capture() == null || step.capture().plan() == null) throw notFound();
         SubmissionScreenshot screenshot = maskedScreenshot(submissionId, step);
         return renderer.renderWithTarget(screenshot.getData(), boxes(screenshot), target(step.capture().plan()));
+    }
+
+    public record Materialized(List<AiStep> steps, int skipped) {
+    }
+
+    /**
+     * 승인할 때(원본 캡처를 지우기 전에) 계획이 붙은 단계마다 안내용 이미지를 만들어 이미지 번호로 바꾼다.
+     * 캡처가 가림 끝이 아니거나, 확인한 뒤 네모 목록이 바뀌었으면(판 번호가 다르면) 그 단계는 캡처 없이 두고 센다.
+     * 계획이 없는 단계와 이미지 번호가 이미 붙은 단계도 capture를 비운다(제보 JSON의 값은 공개 안내로 옮기지 않는다).
+     */
+    @Transactional
+    public Materialized materialize(Long submissionId, List<AiStep> steps) {
+        List<AiStep> result = new ArrayList<>();
+        int skipped = 0;
+        for (AiStep step : steps) {
+            StepCapture.Plan plan = step.capture() == null ? null : step.capture().plan();
+            if (plan == null) {
+                result.add(step.withCapture(null));
+                continue;
+            }
+            Long captureId = createCapture(submissionId, plan);
+            if (captureId == null) {
+                skipped++;
+                result.add(step.withCapture(null));
+            } else {
+                result.add(step.withCapture(StepCapture.ofId(captureId)));
+            }
+        }
+        return new Materialized(List.copyOf(result), skipped);
+    }
+
+    private Long createCapture(Long submissionId, StepCapture.Plan plan) {
+        SubmissionScreenshot screenshot = screenshots.findBySubmissionIdAndImageOrder(submissionId, plan.order()).orElse(null);
+        if (screenshot == null || screenshot.effectiveMaskStatus() != MaskStatus.DONE
+                || screenshot.getVersion() != plan.version()) {
+            return null;
+        }
+        List<MaskBox> boxes;
+        try {
+            boxes = masksJson.read(screenshot.getMasksJson());
+        } catch (IllegalStateException e) {
+            return null;
+        }
+        byte[] image = renderer.renderWithTarget(screenshot.getData(), boxes, target(plan));
+        return captures.save(new GuideCapture(image)).getId();
     }
 
     static MaskBox target(StepCapture.Plan plan) {

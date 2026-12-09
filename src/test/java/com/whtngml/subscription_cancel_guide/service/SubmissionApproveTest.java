@@ -100,7 +100,7 @@ class SubmissionApproveTest {
         IconImage icon = newIcon();
         Submission s = submission("왓챠", "스토어 결제 주의", icon);
 
-        Long id = submissionService.approveAsNew(s.getId(), watchaForm(), null, false, true, true);
+        Long id = submissionService.approveAsNew(s.getId(), watchaForm(), null, false, true, true).subscriptionId();
 
         Subscription watcha = subscriptionRepository.findById(id).orElseThrow();
         assertEquals(EnumSet.of(CancelChannel.APP), watcha.getChannels());
@@ -113,7 +113,7 @@ class SubmissionApproveTest {
         IconImage uploaded = newIcon();
         Submission s = submission("왓챠", null, newIcon());
 
-        Long id = submissionService.approveAsNew(s.getId(), watchaForm(), uploaded, false, true, true);
+        Long id = submissionService.approveAsNew(s.getId(), watchaForm(), uploaded, false, true, true).subscriptionId();
 
         assertEquals(uploaded.getId(), subscriptionRepository.findById(id).orElseThrow().getIcon().getId());
     }
