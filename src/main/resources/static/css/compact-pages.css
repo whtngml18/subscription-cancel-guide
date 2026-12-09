@@ -620,3 +620,10 @@
 @media (min-width: 900px) {
   .step-preview-panel { position: sticky; top: 16px; }
 }
+
+/* 서비스 화면 모음: 단계 수정 화면의 저장 버튼·비교, 서비스 수정 화면의 목록 */
+.screen-save { margin-top: 16px; }
+.screen-compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 16px; }
+.screen-compare h2 { font-size: var(--text-card); margin: 0 0 8px; }
+.screen-collection { margin-top: 32px; }
+.screen-collection .screen-spec { max-width: 260px; }

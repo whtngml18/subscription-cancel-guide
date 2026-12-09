@@ -14,6 +14,25 @@
     </nav>
 
     <h1 th:text="${subscription.name} + (${stepId == null} ? ' 단계 추가' : ' 단계 수정')">단계</h1>
+    <p class="alert-success" role="status" th:if="${message}" th:text="${message}">알림</p>
+    <p class="alert-error" role="alert" th:if="${error}" th:text="${error}">오류</p>
+
+    <section class="form-section screen-compare" th:if="${screenConflictExisting != null}" aria-label="모음 그림 비교">
+        <div class="screen-compare-grid">
+            <div>
+                <h2>지금 모음</h2>
+                <div th:replace="~{fragments/screen :: screen(${screenConflictExisting}, ${subscription.brandColor})}"></div>
+            </div>
+            <div>
+                <h2>새 그림</h2>
+                <div th:replace="~{fragments/screen :: screen(${screenConflictIncoming}, ${subscription.brandColor})}"></div>
+            </div>
+        </div>
+        <form th:action="@{/admin/guides/{id}/steps/{stepId}/save-screen(id=${subscription.id}, stepId=${stepId})}" method="post">
+            <input type="hidden" name="overwrite" value="true">
+            <button class="btn btn-primary" type="submit">모음 그림 바꾸기</button>
+        </form>
+    </section>
 
     <div class="cols-2">
         <form th:action="${stepId == null}
@@ -87,6 +106,16 @@
                     <label class="spec-choice"><input type="radio" name="pictureMode" value="spec"> 화면 명세 그림</label>
                 </div>
                 <div class="spec-fields" hidden data-spec-fields>
+                    <div class="spec-row" th:unless="${screens.isEmpty()}">
+                        <label class="spec-choice">모음에서 불러오기
+                            <select data-spec-load>
+                                <option value="">화면 고르기…</option>
+                                <option th:each="screen : ${screens}"
+                                        th:value="@{/admin/guides/{id}/screens/{screenId}/for-step(id=${subscription.id}, screenId=${screen.id})}"
+                                        th:text="${screen.spec.frameLabel()} + ' · ' + ${screen.name}">안드로이드 폰 · 계정</option>
+                            </select>
+                        </label>
+                    </div>
                     <div class="spec-row">
                         <label class="spec-choice">기기 틀
                             <select data-spec="frame">
@@ -226,6 +255,11 @@
                           data-default-url=@{/admin/guides/{id}/steps/default-spec(id=${subscription.id})}">
                 <th:block th:if="${form.screenSpec != null}"><div th:replace="~{fragments/screen :: screen(${form.screenSpec}, ${subscription.brandColor})}"></div></th:block>
             </div>
+            <form class="screen-save" th:if="${storedSpec != null}" method="post"
+                  th:action="@{/admin/guides/{id}/steps/{stepId}/save-screen(id=${subscription.id}, stepId=${stepId})}">
+                <button class="btn btn-secondary" type="submit">이 그림을 화면 모음에 저장</button>
+                <p class="field-help">단계를 먼저 저장한 그림이 들어가요. 같은 서비스의 다른 단계와 다음 제보에서 다시 쓸 수 있어요.</p>
+            </form>
         </section>
     </div>
 </main>
@@ -269,6 +303,6 @@
         });
     })();
 </script>
-<script th:src="@{/js/step-spec-editor.js(v=1)}" defer></script>
+<script th:src="@{/js/step-spec-editor.js(v=2)}" defer></script>
 </body>
 </html>

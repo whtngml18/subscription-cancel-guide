@@ -159,4 +159,12 @@ class ScreenSpecTest {
     void retargetMissingNameIsEmpty() {
         assertTrue(ACCOUNT.retarget("구독 취소").isEmpty());
     }
+
+    @Test
+    void frameLabelIsKorean() {
+        assertEquals("안드로이드 폰", ACCOUNT.frameLabel());
+        assertEquals("아이폰", ACCOUNT.withFrame(ScreenSpec.Frame.PHONE_IOS).frameLabel());
+        assertEquals("태블릿", ACCOUNT.withFrame(ScreenSpec.Frame.TABLET).frameLabel());
+        assertEquals("PC 웹", ACCOUNT.withFrame(ScreenSpec.Frame.PC_WEB).frameLabel());
+    }
 }

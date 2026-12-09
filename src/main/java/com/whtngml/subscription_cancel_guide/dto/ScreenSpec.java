@@ -257,4 +257,14 @@ public record ScreenSpec(Frame frame, ScreenType screenType, Header header, List
     public String frameClass() {
         return frame.name().toLowerCase();
     }
+
+    /** 관리자 화면에 보여 줄 기기 틀 이름 */
+    public String frameLabel() {
+        return switch (frame) {
+            case PHONE_ANDROID -> "안드로이드 폰";
+            case PHONE_IOS -> "아이폰";
+            case TABLET -> "태블릿";
+            case PC_WEB -> "PC 웹";
+        };
+    }
 }
