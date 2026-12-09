@@ -6,6 +6,8 @@ import com.whtngml.subscription_cancel_guide.domain.IconImage;
 import com.whtngml.subscription_cancel_guide.domain.Submission;
 import com.whtngml.subscription_cancel_guide.domain.Subscription;
 import com.whtngml.subscription_cancel_guide.dto.GuideStepForm;
+import com.whtngml.subscription_cancel_guide.dto.PhoneRows;
+import com.whtngml.subscription_cancel_guide.dto.ScreenSpec;
 import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.CategoryRepository;
 import com.whtngml.subscription_cancel_guide.repository.FeedbackRepository;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -136,6 +139,9 @@ public class GuideAdminService {
                 form.getDescription(),
                 form.getOtherMenus()
         );
+        // 그림 명세는 검사를 통과한 것만 저장한다 (틀리면 지금 그림으로 그린다)
+        ScreenSpec spec = ScreenSpec.readOrNull(form.getScreenSpecJson());
+        step.updateScreenSpec(spec == null ? null : spec.write());
         guideStepRepository.save(step);
     }
 
@@ -149,6 +155,12 @@ public class GuideAdminService {
     @Transactional
     public void updateStep(Long subscriptionId, Long stepId, GuideStepForm form) {
         GuideStep step = getStep(subscriptionId, stepId);
+        // 단계 폼은 그림 명세를 고치지 않으므로, 그림에 쓰인 값이 바뀌면 명세를 지워 고친 값으로 그리게 한다
+        boolean pictureChanged = !Objects.equals(step.getScreenName(), form.getScreenName())
+                || !Objects.equals(step.getTargetLabel(), form.getTargetLabel())
+                || !Objects.equals(step.getPosition(), form.getPosition())
+                || !Objects.equals(PhoneRows.splitMenus(step.getOtherMenus()), PhoneRows.splitMenus(form.getOtherMenus()));
+        if (pictureChanged) step.updateScreenSpec(null);
         step.update(
                 form.getStepOrder(),
                 form.getScreenName(),

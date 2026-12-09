@@ -73,4 +73,38 @@ class ScreenSpecTest {
         assertNull(ScreenSpec.readOrNull("{broken"));
         assertEquals("Play 스토어", ScreenSpec.readOrNull(PLAY_PROFILE).header().title());
     }
+
+    // 그림 3b: AI 화면 명세가 없을 때 서버가 단계 값(화면·버튼·위치·주변 메뉴)으로 만드는 기본 그림
+    @Test
+    void fromStepPutsTopRightTargetInHeader() {
+        ScreenSpec spec = ScreenSpec.fromStep("홈", "프로필", "top-right", List.of("추천", "프로필"), ScreenSpec.Frame.PHONE_IOS);
+        assertEquals(ScreenSpec.Frame.PHONE_IOS, spec.frame());
+        assertEquals("홈", spec.header().title());
+        assertEquals(List.of(new ScreenSpec.Action("프로필", true)), spec.header().actions());
+        // 누를 곳과 같은 이름의 메뉴는 빼고, 나머지는 위 칸부터
+        assertEquals(List.of(new ScreenSpec.Part(ScreenSpec.PartKind.ROW, "추천", "r1c1", false)), spec.parts());
+        assertEquals(spec, ScreenSpec.read(spec.write()));
+    }
+
+    @Test
+    void fromStepMapsPositionsToFirstColumnCells() {
+        assertEquals("r1c1", targetCell(ScreenSpec.fromStep("설정", "해지", "top-left", List.of(), ScreenSpec.Frame.PHONE_ANDROID)));
+        assertEquals("r2c1", targetCell(ScreenSpec.fromStep("설정", "해지", "middle", List.of(), ScreenSpec.Frame.PHONE_ANDROID)));
+        assertEquals("r3c1", targetCell(ScreenSpec.fromStep("설정", "해지", "bottom", List.of(), ScreenSpec.Frame.PHONE_ANDROID)));
+        assertEquals("r2c1", targetCell(ScreenSpec.fromStep("설정", "해지", null, List.of(), ScreenSpec.Frame.PHONE_ANDROID)));
+    }
+
+    @Test
+    void fromStepFillsEmptyCellsWithOtherMenus() {
+        ScreenSpec spec = ScreenSpec.fromStep("계정", "멤버십 해지", "middle", List.of("프로필", "알림", "결제", "도움말"), ScreenSpec.Frame.PC_WEB);
+        List<List<List<ScreenSpec.Part>>> grid = spec.grid();
+        assertEquals(List.of("프로필"), grid.get(0).get(0).stream().map(ScreenSpec.Part::label).toList());
+        assertEquals(List.of("멤버십 해지"), grid.get(1).get(0).stream().map(ScreenSpec.Part::label).toList());
+        assertEquals(List.of("알림", "결제", "도움말"), grid.get(2).get(0).stream().map(ScreenSpec.Part::label).toList());
+        assertEquals("멤버십 해지", spec.targetLabel());
+    }
+
+    private static String targetCell(ScreenSpec spec) {
+        return spec.parts().stream().filter(ScreenSpec.Part::target).findFirst().orElseThrow().cell();
+    }
 }

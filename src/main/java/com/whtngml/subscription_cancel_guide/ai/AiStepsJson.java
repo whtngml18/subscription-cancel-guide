@@ -71,7 +71,7 @@ public class AiStepsJson {
             }
             String note = screenshotCount > 0 ? cleanNote(step.note()) : null;
             steps.add(new AiStep(steps.size() + 1, screen, target, step.position(), cleanMenus(step.otherMenus()),
-                    image, note));
+                    image, note, step.spec()));
         }
         if (steps.isEmpty()) {
             throw new StepParseException("AI가 단계를 하나도 만들지 못했어요.");

@@ -17,6 +17,18 @@ class StepPromptTest {
                 .contains("카드 번호")
                 .contains("\"image\":null")
                 .contains("구매 및 멤버십")
-                .doesNotContain("캡처");
+                .doesNotContain("캡처")
+                .doesNotContain("\"spec\"");
+    }
+
+    @Test
+    void 캡처가_있으면_화면_명세_spec_형식을_알려준다() {
+        assertThat(StepPrompt.system(true))
+                .contains("\"spec\"")
+                .contains("r1c1")
+                .contains("TOGGLE")
+                .contains("tabBar")
+                .contains("dialog")
+                .contains("단계의 target과 똑같이");
     }
 }

@@ -39,7 +39,8 @@ public class Submission {
     private String officialGuideUrl;
 
     // AI가 나눈 단계 JSON (AI를 안 썼거나 실패했으면 null)
-    @Column(length = 5000)
+    // 단계마다 그림 명세가 붙어 길어질 수 있어 큰 글 칸(MEDIUMTEXT)에 둔다 (운영 칸 변경은 data-mysql.sql)
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String aiStepsJson;
 
     // 사용자가 더 알려 준 정보 (모두 선택)

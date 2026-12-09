@@ -55,3 +55,7 @@ WHERE NOT EXISTS (SELECT 1 FROM guide_step);
 -- 검색 별칭 종류 칸을 문자 칸으로 맞춘다 (이슈 #79). MySQL에서 Hibernate가 enum 칸을 enum('SERVICE_NAME',…)으로 만들었다면
 -- 새 종류(COMPANY 운영사)를 저장할 수 없으므로 VARCHAR로 바꾼다. 이미 VARCHAR면 바뀌는 것이 없다.
 ALTER TABLE service_search_alias MODIFY COLUMN type VARCHAR(20) NOT NULL;
+
+-- AI 단계 JSON에 단계마다 그림 명세가 붙어 5000자를 넘을 수 있으므로 큰 글 칸으로 바꾼다 (이슈 #93). 이미 바꿨으면 바뀌는 것이 없다.
+ALTER TABLE submission MODIFY COLUMN ai_steps_json MEDIUMTEXT;
+ALTER TABLE payment_guide MODIFY COLUMN illustration_json MEDIUMTEXT;

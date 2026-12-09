@@ -30,7 +30,8 @@ public class PaymentGuide {
     private String title;
     @Column(nullable = false, length = 4000)
     private String instructions;
-    @Column(length = 5000)
+    // 단계마다 그림 명세가 붙어 길어질 수 있어 큰 글 칸(MEDIUMTEXT)에 둔다 (운영 칸 변경은 data-mysql.sql)
+    @Column(columnDefinition = "MEDIUMTEXT")
     private String illustrationJson;
     @Column(length = 1500)
     private String caution;

@@ -4,6 +4,7 @@ import com.whtngml.subscription_cancel_guide.ai.AiStepsJson;
 import com.whtngml.subscription_cancel_guide.ai.StepParseException;
 import com.whtngml.subscription_cancel_guide.ai.StepParser;
 import com.whtngml.subscription_cancel_guide.dto.AiStepsResult;
+import com.whtngml.subscription_cancel_guide.domain.GuideDevice;
 import com.whtngml.subscription_cancel_guide.domain.IconImage;
 import com.whtngml.subscription_cancel_guide.domain.Submission;
 import com.whtngml.subscription_cancel_guide.domain.SubmissionScreenshot;
@@ -11,6 +12,7 @@ import com.whtngml.subscription_cancel_guide.domain.SubmissionStatus;
 import com.whtngml.subscription_cancel_guide.domain.Subscription;
 import com.whtngml.subscription_cancel_guide.dto.AiStep;
 import com.whtngml.subscription_cancel_guide.dto.GuideStepForm;
+import com.whtngml.subscription_cancel_guide.dto.ScreenSpec;
 import com.whtngml.subscription_cancel_guide.dto.SubmissionForm;
 import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.SubmissionRepository;
@@ -27,7 +29,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -81,7 +85,37 @@ public class SubmissionService {
                     + submission.getGuideDevice().getLabel() + "]\n" + rawText;
         }
         AiStepsResult result = stepParser.parse(submission.getServiceName(), rawText, images);
-        submission.updateAiSteps(aiStepsJson.write(result));
+        submission.updateAiSteps(aiStepsJson.write(withScreens(result, submission, !images.isEmpty())));
+    }
+
+    /**
+     * 단계마다 그림 명세를 붙인다. AI 명세는 그 단계에만 맞춘 캡처가 있고 누를 곳이 글의 버튼과 같을 때만 쓴다
+     * (글이 뼈대). 캡처 한 장을 여러 단계에 붙였다면 보이지 않는 화면을 지어냈을 수 있어 쓰지 않는다.
+     * 그 밖에는 단계 값으로 기본 그림을 만든다. 기기 틀은 제보 환경의 기기를 따른다.
+     */
+    private AiStepsResult withScreens(AiStepsResult result, Submission submission, boolean hasScreenshots) {
+        GuideDevice device = submission.hasGuideContext() ? submission.getGuideDevice() : null;
+        Map<Integer, Long> imageUses = result.steps().stream().filter(step -> step.image() != null)
+                .collect(Collectors.groupingBy(AiStep::image, Collectors.counting()));
+        List<AiStep> steps = result.steps().stream().map(step -> {
+            ScreenSpec spec = step.spec();
+            boolean ownCapture = step.image() != null && imageUses.get(step.image()) == 1;
+            boolean usable = hasScreenshots && ownCapture && spec != null && step.target().equals(spec.targetLabel());
+            if (!usable) {
+                return step.withSpec(ScreenSpec.fromStep(step.screen(), step.target(), step.position(), step.otherMenus(), frame(device)));
+            }
+            return step.withSpec(device == null || device == GuideDevice.ANY ? spec : spec.withFrame(frame(device)));
+        }).toList();
+        return new AiStepsResult(result.service(), steps);
+    }
+
+    private static ScreenSpec.Frame frame(GuideDevice device) {
+        if (device == null) return ScreenSpec.Frame.PHONE_ANDROID;
+        return switch (device) {
+            case IOS -> ScreenSpec.Frame.PHONE_IOS;
+            case DESKTOP -> ScreenSpec.Frame.PC_WEB;
+            default -> ScreenSpec.Frame.PHONE_ANDROID;
+        };
     }
 
     public boolean pictureAvailable() {

@@ -90,7 +90,7 @@
                                 <span th:text="${review.note}">다른 점</span>
                             </p>
                             <div class="screenshot-comparison">
-                                <div th:replace="~{fragments/steps :: miniPhone(${step}, null)}"></div>
+                                <div th:replace="~{fragments/steps :: picture(${step}, null)}"></div>
                                 <a th:if="${hasCapture}"
                                    th:href="@{/admin/submissions/{id}/screenshots/{order}(id=${submission.id},order=${review.image})}"
                                    target="_blank" rel="noopener">
