@@ -393,6 +393,18 @@ class AdminPictureGenerationTest {
         when(parser.parse(anyString(), anyString(), anyList())).thenReturn(new AiStepsResult("넷플릭스", List.of(step)));
     }
 
+    // "캡처로 보여 주기"는 관리자만 정한다. AI 답에 들어 있어도 버린다
+    @Test
+    void aiCaptureIsDropped() {
+        aiReturns(new AiStep(1, "계정", "알림", "middle", List.of(), null, null)
+                .withCapture(com.whtngml.subscription_cancel_guide.dto.StepCapture.ofId(5)));
+        Submission submission = netflixReport(GuideDevice.ANDROID, "계정에서 알림을 눌러요.");
+
+        submissionService.generatePicture(submission.getId());
+
+        assertNull(submissionService.getReviewSteps(submission).getFirst().capture());
+    }
+
     @Test
     void collectionSpecIsUsedWhenNameAndTargetMatch() {
         aiReturns(new AiStep(1, "계정", "알림", "middle", List.of(), null, null));

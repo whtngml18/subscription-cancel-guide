@@ -96,6 +96,8 @@ public class SubmissionService {
         AiStepsResult renumbered = new AiStepsResult(result.service(), result.steps().stream()
                 .map(step -> step.image() == null || step.image() < 1 || step.image() > sentOrders.size()
                         ? step : step.withImage(sentOrders.get(step.image() - 1)))
+                // "캡처로 보여 주기"는 관리자만 정한다
+                .map(step -> step.withCapture(null))
                 .toList());
         submission.updateAiSteps(aiStepsJson.write(withScreens(renumbered, submission, !images.isEmpty())));
         return skipped;

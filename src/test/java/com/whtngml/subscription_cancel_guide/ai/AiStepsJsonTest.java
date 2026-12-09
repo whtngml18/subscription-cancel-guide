@@ -168,4 +168,53 @@ class AiStepsJsonTest {
         assertThat(aiStepsJson.read(aiStepsJson.write(result))).isEqualTo(result);
         assertThat(result.steps().getFirst().toForm().getScreenSpec()).isEqualTo(spec);
     }
+
+    private static String twoSteps(String firstCapture, String secondCapture) {
+        return """
+                {"service":"넷플릭스","steps":[
+                  {"order":1,"screen":"홈","target":"프로필","position":"top-right","image":1,"capture":%s},
+                  {"order":2,"screen":"계정","target":"멤버십 해지","position":"middle","capture":%s}
+                ]}
+                """.formatted(firstCapture, secondCapture);
+    }
+
+    @Test
+    void keepsCapturePlanAndId() {
+        AiStepsResult result = aiStepsJson.read(twoSteps(
+                "{\"plan\":{\"order\":2,\"x\":10,\"y\":20,\"width\":30,\"height\":40,\"version\":3}}", "{\"id\":17}"), 5);
+
+        var plan = result.steps().get(0).capture().plan();
+        assertThat(plan).isEqualTo(new com.whtngml.subscription_cancel_guide.dto.StepCapture.Plan(2, 10, 20, 30, 40, 3));
+        assertThat(result.steps().get(1).capture().id()).isEqualTo(17L);
+        assertThat(aiStepsJson.read(aiStepsJson.write(result), 5)).isEqualTo(result);
+    }
+
+    @Test
+    void brokenCaptureIsNull() {
+        for (String broken : List.of(
+                "{\"plan\":{\"order\":0,\"x\":10,\"y\":20,\"width\":30,\"height\":40,\"version\":3}}",
+                "{\"id\":\"x\"}",
+                "{\"plan\":{\"order\":2,\"x\":10,\"y\":20,\"width\":30,\"height\":40,\"version\":3},\"id\":3}",
+                "{}")) {
+            AiStepsResult result = aiStepsJson.read(twoSteps(broken, "null"), 5);
+            assertThat(result.steps()).hasSize(2);
+            assertThat(result.steps().get(0).capture()).as(broken).isNull();
+        }
+    }
+
+    @Test
+    void nullCaptureNotWritten() {
+        AiStepsResult result = new AiStepsResult("넷플릭스", List.of(new AiStep(1, "홈", "프로필", "top-right", List.of(), null, null)));
+        assertThat(aiStepsJson.write(result)).doesNotContain("capture");
+    }
+
+    @Test
+    void toFormCarriesCaptureId() {
+        AiStep step = new AiStep(1, "홈", "프로필", "top-right", List.of(), null, null);
+        assertThat(step.withCapture(com.whtngml.subscription_cancel_guide.dto.StepCapture.ofId(17)).toForm().getCaptureId())
+                .isEqualTo(17L);
+        assertThat(step.withCapture(com.whtngml.subscription_cancel_guide.dto.StepCapture.ofPlan(
+                new com.whtngml.subscription_cancel_guide.dto.StepCapture.Plan(1, 0, 0, 10, 10, 0))).toForm().getCaptureId())
+                .isNull();
+    }
 }
