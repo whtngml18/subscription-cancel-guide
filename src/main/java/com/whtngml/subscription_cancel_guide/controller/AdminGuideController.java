@@ -7,6 +7,8 @@ import com.whtngml.subscription_cancel_guide.service.GuideListService;
 import com.whtngml.subscription_cancel_guide.service.IconService;
 import com.whtngml.subscription_cancel_guide.service.IconValidationException;
 import com.whtngml.subscription_cancel_guide.dto.GuideStepForm;
+import com.whtngml.subscription_cancel_guide.dto.PhoneRows;
+import com.whtngml.subscription_cancel_guide.dto.ScreenSpec;
 import com.whtngml.subscription_cancel_guide.dto.SubscriptionForm;
 import com.whtngml.subscription_cancel_guide.repository.CategoryRepository;
 import com.whtngml.subscription_cancel_guide.repository.SubscriptionRepository;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -149,6 +152,7 @@ public class AdminGuideController {
                              RedirectAttributes redirectAttributes) {
         Subscription subscription = guideAdminService.getSubscription(id);
         checkStepOrder(id, form, null, bindingResult);
+        checkScreenSpec(form, bindingResult);
         if (bindingResult.hasErrors()) {
             return showStepForm(subscription, null, model);
         }
@@ -178,6 +182,7 @@ public class AdminGuideController {
         Subscription subscription = guideAdminService.getSubscription(id);
         guideAdminService.getStep(id, stepId);
         checkStepOrder(id, form, stepId, bindingResult);
+        checkScreenSpec(form, bindingResult);
         if (bindingResult.hasErrors()) {
             return showStepForm(subscription, stepId, model);
         }
@@ -185,6 +190,38 @@ public class AdminGuideController {
         guideAdminService.updateStep(id, stepId, form);
         redirectAttributes.addFlashAttribute("message", form.getStepOrder() + "단계를 저장했어요.");
         return "redirect:/admin/guides/" + id + "/edit";
+    }
+
+    // ---------- 단계 그림 편집기 (fetch로 부른다) ----------
+
+    // 편집 중인 화면 명세를 실제 안내와 같은 조각(fragments/screen)으로 그린다. 틀리면 이유만 보여 준다.
+    @PostMapping("/{id}/steps/preview")
+    public String previewScreenSpec(@PathVariable Long id,
+                                    @RequestParam(defaultValue = "") String screenSpecJson,
+                                    @RequestParam(defaultValue = "") String targetLabel,
+                                    Model model) {
+        model.addAttribute("color", guideAdminService.getSubscription(id).getBrandColor());
+        try {
+            ScreenSpec spec = ScreenSpec.read(screenSpecJson);
+            model.addAttribute("spec", spec);
+            model.addAttribute("specWarning", targetMismatch(spec, targetLabel));
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("specError", e.getMessage());
+        }
+        return "admin/step-spec-preview :: preview";
+    }
+
+    // 편집기를 처음 켤 때: 단계 값(화면·버튼·위치·다른 메뉴)으로 만든 기본 그림
+    @PostMapping(value = "/{id}/steps/default-spec", produces = "application/json")
+    @ResponseBody
+    public String defaultScreenSpec(@PathVariable Long id,
+                                    @RequestParam(defaultValue = "") String screenName,
+                                    @RequestParam(defaultValue = "") String targetLabel,
+                                    @RequestParam(defaultValue = "") String position,
+                                    @RequestParam(defaultValue = "") String otherMenus) {
+        guideAdminService.getSubscription(id);
+        return ScreenSpec.fromStep(screenName.strip(), targetLabel.strip(), position, PhoneRows.splitMenus(otherMenus),
+                ScreenSpec.Frame.PHONE_ANDROID).write();
     }
 
     // ---------- 해지 단계 삭제 ----------
@@ -232,6 +269,24 @@ public class AdminGuideController {
         if (!bindingResult.hasFieldErrors("slug") && guideAdminService.isSlugTaken(form.getSlug(), excludeId)) {
             bindingResult.rejectValue("slug", "duplicate", "이미 쓰고 있는 slug예요.");
         }
+    }
+
+    // 그림 명세는 검사를 통과해야 하고, 누를 곳이 단계의 "누를 버튼"과 같아야 한다 (글과 그림이 다른 버튼을 가리키지 않게)
+    private void checkScreenSpec(GuideStepForm form, BindingResult bindingResult) {
+        String json = form.getScreenSpecJson();
+        if (json == null || json.isBlank() || bindingResult.hasFieldErrors("screenSpecJson")) return;
+        try {
+            String mismatch = targetMismatch(ScreenSpec.read(json), form.getTargetLabel());
+            if (mismatch != null) bindingResult.rejectValue("screenSpecJson", "target", mismatch);
+        } catch (IllegalArgumentException e) {
+            bindingResult.rejectValue("screenSpecJson", "invalid", e.getMessage());
+        }
+    }
+
+    private static String targetMismatch(ScreenSpec spec, String targetLabel) {
+        String target = targetLabel == null ? "" : targetLabel.strip();
+        if (spec.targetLabel().equals(target)) return null;
+        return "그림의 누를 곳(" + spec.targetLabel() + ")이 누를 버튼(" + target + ")과 달라요.";
     }
 
     private void checkStepOrder(Long id, GuideStepForm form, Long excludeStepId, BindingResult bindingResult) {
