@@ -63,6 +63,7 @@ public class GuideStepForm {
         form.setDescription(step.getDescription());
         form.setOtherMenus(step.getOtherMenus());
         form.setScreenSpecJson(step.getScreenSpecJson());
+        form.setCaptureId(step.getCaptureId());
         return form;
     }
 

@@ -42,6 +42,7 @@ public class PaymentGuideService {
     private final PaymentGuideRepository guides;
     private final Validator validator;
     private final AiStepsJson aiStepsJson;
+    private final StepCaptureService stepCaptures;
     private final EntityManager entityManager;
 
     public PaymentGuideForm form(Long subscriptionId) {
@@ -86,7 +87,11 @@ public class PaymentGuideService {
             guides.save(guide);
             kept.add(guide.getId());
         }
-        guides.deleteAll(old.values().stream().filter(guide -> !kept.contains(guide.getId())).toList());
+        List<PaymentGuide> removed = old.values().stream().filter(guide -> !kept.contains(guide.getId())).toList();
+        Set<Long> removedCaptures = new HashSet<>();
+        removed.forEach(guide -> removedCaptures.addAll(stepCaptures.captureIds(guide.getIllustrationJson())));
+        guides.deleteAll(removed);
+        stepCaptures.deleteCaptures(removedCaptures);
     }
 
     // 같은 서비스라도 결제처·안내 종류·기기가 일치하는 한 항목만 변경한다.
@@ -100,6 +105,7 @@ public class PaymentGuideService {
         guide.update(report.getPaymentRoute(), report.getGuideMode(), report.getGuideDevice(), title,
                 report.getRawText(), report.getCaution(), report.getOfficialGuideUrl(), LocalDate.now(ZoneId.of("Asia/Seoul")));
 
+        Set<Long> oldCaptures = stepCaptures.captureIds(guide.getIllustrationJson());
         String illustrations = null;
         if (steps != null && !steps.isEmpty()) {
             // 캡처 번호와 검토 메모는 공개 안내에 옮기지 않는다(한 번 읽어 다듬음). 실제 캡처는 승인 때 만든 이미지 번호만 남는다
@@ -107,6 +113,9 @@ public class PaymentGuideService {
         }
         guide.attachIllustrations(illustrations);
         guides.save(guide);
+        Set<Long> unused = new HashSet<>(oldCaptures);
+        unused.removeAll(stepCaptures.captureIds(illustrations));
+        stepCaptures.deleteCaptures(unused);
     }
 
     public Map<Long, List<GuideStepForm>> illustrations(List<PaymentGuide> paymentGuides) {

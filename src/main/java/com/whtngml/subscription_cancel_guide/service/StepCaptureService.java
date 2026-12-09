@@ -26,7 +26,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.awt.Dimension;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * 안내 단계를 실제 캡처로 보여 주기 (설계 2026-12-09-step-capture-design.md).
@@ -134,6 +138,28 @@ public class StepCaptureService {
         }
         byte[] image = renderer.renderWithTarget(screenshot.getData(), boxes, target(plan));
         return captures.save(new GuideCapture(image)).getId();
+    }
+
+    /** 안 쓰게 된 안내 캡처를 지운다 (없는 번호는 건너뛴다) */
+    @Transactional
+    public void deleteCaptures(Collection<Long> ids) {
+        Set<Long> unique = new HashSet<>(ids);
+        unique.remove(null);
+        if (!unique.isEmpty()) captures.deleteAllById(unique);
+    }
+
+    /** 결제처 안내 그림 JSON에 들어 있는 캡처 번호. 읽을 수 없으면 빈 집합 */
+    public Set<Long> captureIds(String illustrationJson) {
+        if (illustrationJson == null) return Set.of();
+        try {
+            Set<Long> ids = new HashSet<>();
+            for (AiStep step : aiStepsJson.read(illustrationJson).steps()) {
+                if (step.capture() != null && step.capture().id() != null) ids.add(step.capture().id());
+            }
+            return ids;
+        } catch (StepParseException e) {
+            return Set.of();
+        }
     }
 
     static MaskBox target(StepCapture.Plan plan) {
