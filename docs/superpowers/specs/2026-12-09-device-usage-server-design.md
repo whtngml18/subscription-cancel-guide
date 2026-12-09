@@ -18,7 +18,7 @@
 | 이름 | 칸 | 설명 |
 |---|---|---|
 | `ServiceIdentifier` | subscription, kind(`ANDROID_PACKAGE`/`IOS_APP_NAME`/`WEB_DOMAIN`/`WINDOWS_PROCESS`/`MAC_BUNDLE_ID`), value(최대 200자) | (kind, value) 유일. 예: 넷플릭스 ↔ `com.netflix.mediaclient`, `netflix.com`. 서비스를 지우면 함께 지움 |
-| `DeviceLinkCode` | owner, codeHash, expiresAt, attempts | 6자리 숫자 코드, SHA-256 해시만 저장, 10분, 5번 틀리면 폐기, 쓰면 삭제. 사용자당 하나(새로 받으면 이전 것 삭제) |
+| `DeviceLinkCode` | owner, codeHash, expiresAt, attempts | 6자리 숫자 코드, SHA-256 해시만 저장, 10분, 쓰면 삭제. (틀린 코드는 누구의 코드인지 알 수 없어 코드별 실패 횟수는 세지 않고, 연결 시도를 IP당 1시간 10번으로 막는다 — 구현 중 결정 2026-12-10. `attempts` 칸은 남아 있지만 쓰지 않는다) 사용자당 하나(새로 받으면 이전 것 삭제) |
 | `DeviceToken` | owner, source(`ANDROID`/`BROWSER`/`IOS_SHORTCUT`/`WINDOWS`/`MAC`), tokenHash, deviceName(최대 50자), createdAt, lastSeenAt, revokedAt | 무작위 32바이트 토큰(base64url), SHA-256 해시만 저장 |
 | `DailyUsage` | userSubscription, date, source, usedMinutes(null 허용), launches(null 허용), updatedAt | (userSubscription, date, source) 유일, 같은 날 값은 덮어씀 |
 
@@ -61,7 +61,7 @@ enum 칸은 `@JdbcTypeCode(SqlTypes.VARCHAR)` + `length = 20`(인계 문서 주�
 
 ## 7. 테스트
 
-- 해시·코드: 6자리, 만료, 5번 실패 폐기, 한 번 쓰면 사라짐, 새 코드가 이전 코드를 지움.
+- 해시·코드: 6자리, 만료, 한 번 쓰면 사라짐, 새 코드가 이전 코드를 지움(실패 횟수는 IP 제한으로).
 - API: 연결 성공·실패·IP 제한, 토큰 없음·해제 401, 식별자 목록이 출처 종류·내 구독만, usage 검사(날짜 범위·미래·분 범위·남의 식별자·둘 다 없음·200개 초과), 같은 날 덮어쓰기, 앱+도메인 합치기, 본문 토큰(아이폰), 해제 후 401.
 - 웹: 연결된 기기 화면(동의 없이 코드 못 받음, 남의 기기 해제 404, 기록 지우기 선택), 관리자 식별자(정규화·중복·삭제), 사용 기록 화면 요약.
 - 기존 화면 체인(CSRF, 로그인)이 그대로인지.
