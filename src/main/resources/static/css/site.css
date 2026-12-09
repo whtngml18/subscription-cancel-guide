@@ -716,6 +716,23 @@ img.svc-icon {
 
 .step-body h3 b { font-weight: 800; }
 
+/* 실제 화면 캡처(개인정보를 가리고 누를 곳을 표시한 이미지). 그림 칸 너비에 맞추고, 누르면 크게 열린다 */
+.step-capture { margin: 0; width: 120px; }
+.step-capture img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg-soft);
+}
+.step-capture figcaption {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: var(--muted);
+}
+
 .step-body p {
     margin: 0;
     color: var(--muted);

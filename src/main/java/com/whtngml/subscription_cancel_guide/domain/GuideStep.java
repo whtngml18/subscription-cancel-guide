@@ -44,6 +44,10 @@ public class GuideStep {
     @Column(length = 4000)
     private String screenSpecJson;
 
+    // 실제 화면 캡처 이미지(guide_capture) 번호. 승인 때만 붙고, 관리자 [캡처 빼기]로만 빠진다. 있으면 그림 대신 캡처를 보여 준다
+    @Column(name = "capture_id")
+    private Long captureId;
+
     public GuideStep(Subscription subscription, int stepOrder, String screenName,
                      String targetLabel, String position, String description, String otherMenus) {
         this.subscription = subscription;
@@ -63,6 +67,14 @@ public class GuideStep {
         this.position = position;
         this.description = description;
         this.otherMenus = otherMenus;
+    }
+
+    public void attachCapture(Long captureId) {
+        this.captureId = captureId;
+    }
+
+    public void detachCapture() {
+        this.captureId = null;
     }
 
     public void updateScreenSpec(String screenSpecJson) {
