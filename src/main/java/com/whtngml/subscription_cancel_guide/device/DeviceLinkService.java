@@ -20,7 +20,8 @@ import java.util.Optional;
 
 /**
  * 기기 연결: 웹에서 받은 6자리 코드를 기기가 입력하면 기기 전용 토큰을 준다.
- * 코드·토큰은 해시만 저장한다. 틀린 코드는 누구의 코드인지 알 수 없으므로 연결 시도는 IP당 횟수로 막는다(DevicePairRateLimiter).
+ * 코드·토큰은 해시만 저장한다. 틀린 코드는 누구의 코드인지 알 수 없으므로, 8자리 코드(약 6,500억 가지)와
+ * IP당·전체 실패 횟수 제한(DevicePairRateLimiter)으로 맞혀 보는 것을 막는다.
  */
 @Service
 @RequiredArgsConstructor
@@ -53,9 +54,10 @@ public class DeviceLinkService {
     /** 맞는 코드면 토큰 원문(기기에만 한 번 보여 줌), 아니면 빈 값. 쓴 코드는 지운다 */
     @Transactional
     public Optional<String> pair(String code, DeviceSource source, String deviceName) {
-        if (code == null || source == null || !code.strip().matches("\\d{6}")) return Optional.empty();
+        String normalized = DeviceSecrets.normalizeCode(code);
+        if (source == null || !DeviceSecrets.wellFormedCode(normalized)) return Optional.empty();
         LocalDateTime now = LocalDateTime.now();
-        List<DeviceLinkCode> matches = codes.findAllByCodeHash(DeviceSecrets.hash(code.strip())).stream()
+        List<DeviceLinkCode> matches = codes.findAllByCodeHash(DeviceSecrets.hash(normalized)).stream()
                 .filter(found -> found.usable(now)).toList();
         if (matches.size() != 1) return Optional.empty();
         DeviceLinkCode link = matches.getFirst();

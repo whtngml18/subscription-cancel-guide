@@ -18,7 +18,7 @@
 | 이름 | 칸 | 설명 |
 |---|---|---|
 | `ServiceIdentifier` | subscription, kind(`ANDROID_PACKAGE`/`IOS_APP_NAME`/`WEB_DOMAIN`/`WINDOWS_PROCESS`/`MAC_BUNDLE_ID`), value(최대 200자) | (kind, value) 유일. 예: 넷플릭스 ↔ `com.netflix.mediaclient`, `netflix.com`. 서비스를 지우면 함께 지움 |
-| `DeviceLinkCode` | owner, codeHash, expiresAt, attempts | 6자리 숫자 코드, SHA-256 해시만 저장, 10분, 쓰면 삭제. (틀린 코드는 누구의 코드인지 알 수 없어 코드별 실패 횟수는 세지 않고, 연결 시도를 IP당 1시간 10번으로 막는다 — 구현 중 결정 2026-12-10. `attempts` 칸은 남아 있지만 쓰지 않는다) 사용자당 하나(새로 받으면 이전 것 삭제) |
+| `DeviceLinkCode` | owner, codeHash, expiresAt, attempts | 8자리 코드(헷갈리는 0·O·1·I·L·U를 뺀 대문자·숫자 30글자, 약 6,500억 가지), SHA-256 해시만 저장, 10분, 쓰면 삭제. 틀린 코드는 누구의 코드인지 알 수 없어 코드별 실패 횟수는 세지 않고, 연결 시도를 IP당 1시간 10번(IPv6는 /64 단위) + IP와 상관없이 10분에 실패 200번으로 막는다 — 구현·보안 검토 중 결정 2026-12-10. `attempts` 칸은 남아 있지만 쓰지 않는다 사용자당 하나(새로 받으면 이전 것 삭제) |
 | `DeviceToken` | owner, source(`ANDROID`/`BROWSER`/`IOS_SHORTCUT`/`WINDOWS`/`MAC`), tokenHash, deviceName(최대 50자), createdAt, lastSeenAt, revokedAt | 무작위 32바이트 토큰(base64url), SHA-256 해시만 저장 |
 | `DailyUsage` | userSubscription, date, source, usedMinutes(null 허용), launches(null 허용), updatedAt | (userSubscription, date, source) 유일, 같은 날 값은 덮어씀 |
 
@@ -26,7 +26,7 @@ enum 칸은 `@JdbcTypeCode(SqlTypes.VARCHAR)` + `length = 20`(인계 문서 주�
 
 ## 3. 연결 흐름
 
-1. 웹 **내 정보 > 연결된 기기**(`/my/devices`)에서 수집 항목 안내를 읽고 "동의하고 연결 코드 받기" → 6자리 코드와 남은 시간(10분)을 보여 준다.
+1. 웹 **내 정보 > 연결된 기기**(`/my/devices`)에서 수집 항목 안내를 읽고 "동의하고 연결 코드 받기" → 8자리 코드와 남은 시간(10분)을 보여 준다.
 2. 기기에서 `POST /api/device/pair {code, source, deviceName}` → `{token}`. 코드는 한 번 쓰면 사라진다.
 3. 기기는 `GET /api/device/identifiers`로 수집 대상을 받고, 하루에 한 번 `POST /api/device/usage`로 지난 7일 값을 보낸다.
 4. 해제: 웹 `POST /my/devices/{id}/revoke`(체크하면 그 기기 출처의 사용 기록도 삭제) 또는 기기 `DELETE /api/device`.
@@ -37,7 +37,7 @@ enum 칸은 `@JdbcTypeCode(SqlTypes.VARCHAR)` + `length = 20`(인계 문서 주�
 
 | 요청 | 인증 | 내용 |
 |---|---|---|
-| `POST /api/device/pair` `{code, source, deviceName}` | 없음, IP당 1시간 10번 | 맞으면 201 `{token}`. 틀리면 400 `{"error":"연결 코드가 맞지 않거나 시간이 지났어요."}`(시도 횟수 +1) |
+| `POST /api/device/pair` `{code, source, deviceName}` | 없음, IP당 1시간 10번 | 맞으면 201 `{token}`. 틀리면 400 `{"error":"연결 코드가 맞지 않거나 시간이 지났어요."}`(전체 실패 횟수 +1) |
 | `GET /api/device/identifiers` | 토큰 | 내 진행 중 구독의 서비스 식별자 중 그 기기 출처가 쓰는 종류만 `[{kind, value, serviceName}]` |
 | `POST /api/device/usage` `{token?, items:[{kind, value, date, usedMinutes?, launches?}]}` | 토큰(헤더 또는 본문) | 저장 결과 `{saved, ignored}` |
 | `DELETE /api/device` | 토큰 | 연결 해제 204 |
@@ -61,7 +61,7 @@ enum 칸은 `@JdbcTypeCode(SqlTypes.VARCHAR)` + `length = 20`(인계 문서 주�
 
 ## 7. 테스트
 
-- 해시·코드: 6자리, 만료, 한 번 쓰면 사라짐, 새 코드가 이전 코드를 지움(실패 횟수는 IP 제한으로).
+- 해시·코드: 8자리(헷갈리는 글자 제외), 만료, 한 번 쓰면 사라짐, 새 코드가 이전 코드를 지움, IP·전체 실패 횟수 제한.
 - API: 연결 성공·실패·IP 제한, 토큰 없음·해제 401, 식별자 목록이 출처 종류·내 구독만, usage 검사(날짜 범위·미래·분 범위·남의 식별자·둘 다 없음·200개 초과), 같은 날 덮어쓰기, 앱+도메인 합치기, 본문 토큰(아이폰), 해제 후 401.
 - 웹: 연결된 기기 화면(동의 없이 코드 못 받음, 남의 기기 해제 404, 기록 지우기 선택), 관리자 식별자(정규화·중복·삭제), 사용 기록 화면 요약.
 - 기존 화면 체인(CSRF, 로그인)이 그대로인지.

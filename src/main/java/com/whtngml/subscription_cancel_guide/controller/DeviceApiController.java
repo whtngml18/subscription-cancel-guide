@@ -52,7 +52,10 @@ public class DeviceApiController {
         }
         return links.pair(request.code(), request.source(), request.deviceName())
                 .map(token -> ResponseEntity.status(HttpStatus.CREATED).body(Map.of("token", token)))
-                .orElseGet(() -> ResponseEntity.badRequest().body(Map.of("error", "연결 코드가 맞지 않거나 시간이 지났어요.")));
+                .orElseGet(() -> {
+                    pairLimiter.recordFailure();
+                    return ResponseEntity.badRequest().body(Map.of("error", "연결 코드가 맞지 않거나 시간이 지났어요."));
+                });
     }
 
     @GetMapping("/identifiers")

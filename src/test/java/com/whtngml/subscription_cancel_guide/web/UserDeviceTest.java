@@ -59,9 +59,9 @@ class UserDeviceTest {
     }
 
     @Test
-    void codeIsSixDigitsAndTenMinutes() {
+    void codeIsEightCharactersAndTenMinutes() {
         var issued = links.issueCode(me);
-        assertThat(issued.code()).matches("\\d{6}");
+        assertThat(issued.code()).hasSize(8);
         assertThat(issued.expiresAt()).isBetween(LocalDateTime.now().plusMinutes(9), LocalDateTime.now().plusMinutes(11));
     }
 
@@ -122,6 +122,8 @@ class UserDeviceTest {
         mvc.perform(post("/my/devices/{id}/revoke", device.getId()).with(DeviceTestSupport.login(other)).with(csrf()))
                 .andExpect(status().isNotFound());
 
+        mvc.perform(get("/my/devices").with(DeviceTestSupport.login(me)))
+                .andExpect(content().string(containsString("안드로이드 앱에서 받은 기록도 모두 지우기")));
         mvc.perform(post("/my/devices/{id}/revoke", device.getId()).with(DeviceTestSupport.login(me)).with(csrf())
                         .param("deleteUsage", "true"))
                 .andExpect(redirectedUrl("/my/devices"))

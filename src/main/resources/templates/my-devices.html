@@ -32,7 +32,7 @@
       <small th:if="${device.revokedAt != null}">연결 해제됨</small>
       <small th:if="${device.revokedAt == null}" th:text="${device.lastSeenAt == null} ? '아직 받은 기록 없음' : '마지막 전송 ' + ${#temporals.format(device.lastSeenAt, 'M월 d일 HH:mm')}">마지막 전송</small>
       <form th:if="${device.revokedAt == null}" th:action="@{/my/devices/{id}/revoke(id=${device.id})}" method="post">
-        <label class="register-alert-choice"><input type="checkbox" name="deleteUsage" value="true"> 받은 기록도 지우기</label>
+        <label class="register-alert-choice"><input type="checkbox" name="deleteUsage" value="true"> <span th:text="${device.source.label()} + '에서 받은 기록도 모두 지우기'">안드로이드 앱에서 받은 기록도 모두 지우기</span></label>
         <button class="btn btn-secondary btn-small" type="submit">연결 해제</button>
       </form>
     </article>

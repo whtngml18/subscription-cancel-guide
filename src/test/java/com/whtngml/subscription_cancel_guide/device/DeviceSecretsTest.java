@@ -10,11 +10,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DeviceSecretsTest {
 
+    // 6자리 숫자(100만 가지)는 여러 IP로 맞힐 수 있어 8자리 영문·숫자(헷갈리는 0·O·1·I·L·U 제외, 약 6,500억 가지)로 바꿨다
     @Test
-    void codeIsSixDigits() {
-        for (int i = 0; i < 20; i++) {
-            assertThat(DeviceSecrets.newCode()).matches("\\d{6}");
+    void codeIsEightUnambiguousCharacters() {
+        for (int i = 0; i < 50; i++) {
+            assertThat(DeviceSecrets.newCode()).matches("[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}");
         }
+        assertThat(DeviceSecrets.normalizeCode(" abcd-efgh ")).isEqualTo("ABCDEFGH");
+        assertThat(DeviceSecrets.normalizeCode(null)).isEmpty();
     }
 
     @Test
