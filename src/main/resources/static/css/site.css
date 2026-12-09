@@ -323,6 +323,59 @@ textarea {
     .screenshot-comparison { flex-direction: column; }
 }
 
+/* 관리자 캡처 가리기 고치기: 가린 그림 위에 네모 이름표를 겹치고, 끌어서 새 네모를 그린다 */
+.mask-status { font-size: 0.875rem; color: var(--muted, #6b7280); }
+
+.mask-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.mask-canvas {
+    position: relative;
+    display: inline-block;
+    max-width: min(100%, 420px);
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+}
+
+.mask-box,
+.mask-draft {
+    position: absolute;
+    box-sizing: border-box;
+    border: 2px solid #c2410c;
+    pointer-events: none;
+}
+
+.mask-draft { background: rgba(194, 65, 12, 0.15); border-style: dashed; }
+.mask-draft[hidden] { display: none; }
+
+.mask-box span {
+    position: absolute;
+    left: -2px;
+    bottom: 100%;
+    padding: 1px 4px;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    white-space: nowrap;
+    color: #fff;
+    background: #c2410c;
+    border-radius: 3px 3px 0 0;
+}
+
+.mask-list {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+}
+
+.mask-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.mask-list form { margin: 0; }
+
 /* 제보 화면 글쓰기 안내 */
 .write-guide {
     margin: 0 0 10px;
